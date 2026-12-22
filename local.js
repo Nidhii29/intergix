@@ -30,7 +30,7 @@ const origin='http://127.0.0.1:8765'
 let queue=Promise.resolve()
 const serialize=fn=>{const p=queue.then(fn);queue=p.catch(()=>{});return p}
 const html=(await readFile('ui/index.html','utf8')).replace('<script src="app.js"></script>','<script type="module" src="/ui/live.js"></script>').replace('<link rel="stylesheet" href="style.css">','<link rel="stylesheet" href="/ui/style.css">').replace('<div id="controls">','<meta name="session" content="'+nonce+'"><div id="controls">')
-const routes={'/ui/live.js':'ui/live.js','/ui/panel.js':'ui/panel.js','/src/core.js':'src/core.js','/ui/style.css':'ui/style.css'}
+const routes={'/ui/live.js':'ui/live.js','/ui/panel.js':'ui/panel.js','/src/core.js':'src/core.js','/src/policy.js':'src/policy.js','/ui/style.css':'ui/style.css'}
 http.createServer(async(req,res)=>{
  const json=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(v))}
  try{

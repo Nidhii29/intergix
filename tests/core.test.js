@@ -33,8 +33,91 @@ test('strict blocks conflict and supports return and revision',async()=>{
 })
 test('standard retains missing evidence after review',async()=>{
  const {call,i}=setup();i.lines=[];await call('send')
- const v=await call('accept','b')
+ await assert.rejects(call('accept','b'),/Acknowledge unresolved/)
+ await assert.rejects(call('accept','b',{acknowledgeWarnings:'true'}),/Acknowledge unresolved/)
+ const v=await call('accept','b',{acknowledgeWarnings:true})
  assert.equal(v.e.status,'Missing');assert.equal(v.card.review,'Acknowledged')
+})
+
+test('returns and replaced preparations preserve distinct evidence and review',async()=>{
+ const {call}=setup()
+ const first=await call('send','a',{expected:'9'})
+ await call('return','b',{reason:'The requirement says three.'})
+ const next=await call('send')
+ assert.equal(next.revisions[0].id,first.card.id)
+ assert.equal(next.revisions[0].review,'Returned')
+ assert.equal(next.revisions[0].snapshot.status,'Conflicting')
+ assert.equal(next.revisions[0].reason,'The requirement says three.')
+ assert.equal(next.revisions[0].supersededBy,next.card.id)
+ assert.deepEqual(next.events.map(x=>x.type),['Prepared','Superseded','Returned','Prepared'])
+ assert.equal(next.history.length,0)
+})
+
+test('drift reports value changes, lost and ambiguous evidence per claim',async()=>{
+ const {call,i}=setup()
+ i.lines.push('Timeout: 30')
+ await call('send','a',{additional:'Timeout: 30'})
+ i.lines=['Retries: 5','Timeout: 30']
+ let v=await call('load')
+ assert.equal(v.drift[0].reason,'Evidence value changed')
+ assert.equal(v.drift[0].before.value,'3')
+ assert.equal(v.drift[0].current.value,'5')
+ assert.equal(v.drift[1].changed,false)
+ i.lines=['Retries: 3','Retries: 5']
+ v=await call('load')
+ assert.equal(v.drift[0].reason,'Evidence ambiguous or unavailable')
+ assert.equal(v.drift[1].reason,'Evidence removed or empty')
+})
+
+test('same policy mode with different reasons invalidates a preparation',async()=>{
+ const {call,i}=setup('Highest')
+ await call('send');i.labels=['security']
+ const v=await call('load')
+ assert.equal(v.card.mode,v.mode[0]);assert.equal(v.policyChanged,true)
+ await assert.rejects(call('accept','b'),/policy changed/)
+})
+
+test('evidence changed during assignment is recorded without rewriting the original snapshot',async()=>{
+ const {call,i,io}=setup()
+ await call('send')
+ io.assign=async id=>{i.owner=id;i.lines=['Retries: 7']}
+ const v=await call('accept','b')
+ assert.equal(v.history[0].snapshot.value,'3')
+ assert.equal(v.history[0].confirmedEvidence[0].value,'7')
+ assert.equal(v.history[0].driftAtConfirmation,true)
+ assert.equal(v.card.review,'Acknowledged')
+})
+
+test('rejected revision leaves stored handoff unchanged',async()=>{
+ const {call}=setup()
+ const v=await call('send')
+ await assert.rejects(call('send','a',{additional:'Retries: 8'}),/unique/)
+ const after=await call('load')
+ assert.equal(after.card.id,v.card.id)
+ assert.equal(after.version,v.version)
+ assert.deepEqual(after.events,v.events)
+})
+
+test('retention is bounded and reports removed preparations and activity',async()=>{
+ const {call}=setup()
+ for(let n=0;n<40;n++)await call('send','a',{expected:String(n)})
+ const v=await call('load')
+ assert.equal(v.revisions.length,3)
+ assert.equal(v.pruned.revisions,36)
+ assert.equal(v.events.length,30)
+ assert.ok(v.pruned.events>0)
+})
+
+test('ownership change before assignment never calls Jira assignment',async()=>{
+ const {call,io,i}=setup()
+ await call('send')
+ let reads=0,assignments=0
+ io.read=async()=>{if(++reads===2)i.owner='external';return {...i}}
+ io.assign=async()=>assignments++
+ const v=await call('accept','b')
+ assert.equal(v.card.state,'Failed')
+ assert.equal(assignments,0)
+ assert.equal(v.history.length,0)
 })
 test('quick and strict precedence',async()=>{
  const {call,i}=setup('Lowest');i.labels=['routine']
