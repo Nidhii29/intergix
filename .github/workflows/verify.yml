@@ -7,14 +7,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24.x
           cache: npm
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install locked dependencies
+        run: |
+          npx --yes npm@11.6.1 ci --ignore-scripts --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/install.log" || {
+            grep -m 8 '^npm error' "$RUNNER_TEMP/install.log" | sed 's/^/::error::/'
+            exit 1
+          }
+        shell: bash
       - run: npm run verify
       - name: Verify committed standalone demo and Forge resources
         run: git diff --exit-code -- Integrix.html static/index.html static/style.css
