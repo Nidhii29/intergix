@@ -44,6 +44,13 @@ http.createServer(async(req,res)=>{
   for await(const chunk of req){body+=chunk;if(body.length>16000)return json(413,{error:'Request too large'})}
   const p=JSON.parse(body)
   if(p.action==='users')return json(200,users.map(({id,name})=>[id,name]))
+  if(p.action==='semantic-demo'){
+   // Fixed synthetic input only. No issue, user or browser text is transmitted.
+   const token=env.SIE_API_KEY
+   if(!token)return json(400,{error:'Add SIE_API_KEY to .env.local and restart.'})
+   const result=await compareSemantics({token,before:'Retry a payment three times.',after:'Retry a payment five times.'})
+   return json(200,result)
+  }
   const user=users.find(u=>u.id===p.actor)
   if(!user)return json(403,{error:'Unknown authenticated test user'})
   const api=user.api
@@ -58,3 +65,4 @@ http.createServer(async(req,res)=>{
   json(200,result)
  }catch(e){json(400,{error:e.message?.startsWith('fetch failed')?'Cannot connect to Jira. Check network.':String(e.message||'Request failed').slice(0,220)})}
 }).listen(8765,'127.0.0.1',()=>console.log('Open '+origin+' in your browser. Local developer mode only.'))
+import {compareSemantics} from './src/semantic.js'

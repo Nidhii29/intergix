@@ -12,7 +12,7 @@ export function adfLines(node){
 }
 export function issueView(record){
  const f=record.fields
- return {id:record.id,key:record.key,title:f.summary,owner:f.assignee?.accountId||'',name:f.assignee?.displayName||'Unassigned',lines:adfLines(f.description),priority:f.priority?.name||'',labels:f.labels||[],comments:(f.comment?.comments||[]).slice(-12).map(c=>({id:c.id,author:c.author?.displayName||'Unknown',text:adfLines(c.body).join('\n').slice(0,2000),updated:c.updated})),links:(f.issuelinks||[]).map(l=>{const x=l.outwardIssue||l.inwardIssue;return {key:x?.key,title:x?.fields?.summary,status:x?.fields?.status?.name}}).filter(l=>l.key)}
+ return {id:record.id,key:record.key,title:f.summary,status:f.status?.name||'',owner:f.assignee?.accountId||'',name:f.assignee?.displayName||'Unassigned',lines:adfLines(f.description),priority:f.priority?.name||'',labels:f.labels||[],comments:(f.comment?.comments||[]).slice(-12).map(c=>({id:c.id,author:c.author?.displayName||'Unknown',text:adfLines(c.body).join('\n').slice(0,2000),updated:c.updated})),links:(f.issuelinks||[]).map(l=>{const x=l.outwardIssue||l.inwardIssue;return {key:x?.key,title:x?.fields?.summary,status:x?.fields?.status?.name}}).filter(l=>l.key)}
 }
 export function client({site,email,token},fetcher=fetch){
  const origin=jiraSite(site), auth='Basic '+Buffer.from(email+':'+token).toString('base64')
@@ -24,7 +24,7 @@ export function client({site,email,token},fetcher=fetch){
  const query=(path,params)=>path+'?'+new URLSearchParams(params)
  return {
   me:()=>request('myself'),
-  read:async key=>issueView(await request(query('issue/'+encodeURIComponent(key),{fields:'summary,description,assignee,priority,labels,comment,issuelinks'}))),
+  read:async key=>issueView(await request(query('issue/'+encodeURIComponent(key),{fields:'summary,status,description,assignee,priority,labels,comment,issuelinks'}))),
   search:async (key,q)=>request(query('user/assignable/search',{issueKey:key,query:q,maxResults:20})),
   target:async (key,accountId)=>(await request(query('user/assignable/search',{issueKey:key,accountId}))).find(u=>u.accountId===accountId)?.displayName,
   assign:(key,accountId)=>request('issue/'+encodeURIComponent(key)+'/assignee',{method:'PUT',body:JSON.stringify({accountId})})

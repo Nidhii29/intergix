@@ -7,6 +7,10 @@ export function policy(i){
  return [risk.mode,risk.reason]
 }
 export function check(i,c){
+ if(c.field==='Issue status'){
+  const value=clean(i.status)
+  return {value,status:!value?'Unknown':value===c.expected?'Supported':'Conflicting',source:'Jira status'}
+ }
  if(c.field==='Issue priority'){
   const value=clean(i.priority)
   return {value,status:!value?'Missing':value===c.expected?'Supported':'Conflicting',source:'Jira priority'}
@@ -22,7 +26,21 @@ export function check(i,c){
  return {value,status:rows.length>1?'Unknown':!value?'Missing':value!==c.expected?'Conflicting':'Supported',source:'Jira description'}
 }
 function claims(c){return [c,...(c.additional||[])]}
-function checks(i,c){return claims(c).map(x=>({...check(i,x),field:x.field,expected:x.expected}))}
+function checks(i,c){return claims(c).map(x=>{
+ const result=check(i,x)
+ const reason={
+  Supported:'The observed value matches the claim.',
+  Conflicting:'The values differ. Correct the claim or update the requirement before review.',
+  Missing:'Add the missing field to the description or remove this claim.',
+  Unknown:'Check access and resolve duplicate or unavailable evidence.'
+ }[result.status]
+ return {...result,field:x.field,expected:x.expected,reason,locator:[i.key,result.source,x.field].join(' / ')}
+})}
+function capture(i,x){
+ const result=check(i,x)
+ return {...result,sourceId:i.id||i.key,locator:x.field,observedAt:new Date().toISOString(),
+  fingerprint:JSON.stringify([result.source,x.field,result.status,result.value])}
+}
 function snapshots(c){return [c.snapshot,...(c.additional||[]).map(x=>x.snapshot)]}
 export function claimDrift(i,c){
  return checks(i,c).map((current,n)=>{
@@ -35,7 +53,7 @@ export function claimDrift(i,c){
 function view(i,s){
  const c=s.card,e=c?check(i,c):null,mode=policy(i),risk=classifyRisk(i),drift=c?claimDrift(i,c):[]
  const policyChanged=!!c&&(c.policy?c.policy.fingerprint!==risk.fingerprint:c.mode!==mode[0])
- const tips={Developer:'Reproduce and investigate',Reviewer:'Inspect the implementation',QA:'Test boundaries',Security:'Assess risk',Release:'Confirm release readiness'}
+ const tips={Developer:'Reproduce the failure and check dependencies before applying a fix',Reviewer:'Inspect changed behavior, design choices and remaining risks',QA:'Test acceptance criteria, boundary cases and unresolved failures',Security:'Validate trust boundaries, assumptions and open findings',Release:'Confirm validation, blockers and rollback readiness'}
  return {...s,i,mode,e,risk,drift,policyChanged,checks:c?checks(i,c):[],brief:c?tips[c.role]+' · '+claims(c).map(x=>x.field+' = '+x.expected).join(' | ')+'\n'+c.notes+['edgeCases','decisions','blockers'].filter(k=>c.handoff?.[k]).map(k=>'\n'+({edgeCases:'Edge cases',decisions:'Decisions',blockers:'Blockers'}[k])+': '+c.handoff[k]).join(''):'',
  stale:!!c&&(drift.some(x=>x.changed)||policyChanged),
  external:!!c&&i.owner!==(c.state==='Transferred'?c.to:c.from)}
@@ -74,7 +92,8 @@ export async function execute(io,user,p){
   const previous=c
   c={id:crypto.randomUUID(),from:user,sender:i.name,to:p.to,recipient,role:p.role,field,expected,notes,mode,policy:classifyRisk(i),state:'Pending',review:'Pending',created:new Date().toISOString()}
   c.handoff={changes:notes,edgeCases:clean(p.edgeCases).slice(0,400),decisions:clean(p.decisions).slice(0,400),blockers:clean(p.blockers).slice(0,400)}
-  c.snapshot=check(i,c)
+  c.snapshot=capture(i,c)
+  c.revision=s.version+1
   const additional=String(p.additional??'').split(/\r?\n/).filter(x=>x.trim())
   guard(additional.length<=7,'At most eight claims per handoff.')
   c.additional=additional.map(line=>{
@@ -82,7 +101,7 @@ export async function execute(io,user,p){
    const field=clean(line.slice(0,colon)),expected=clean(line.slice(colon+1))
    guard(colon>0&&field.length<=80&&expected&&expected.length<=160,'Use Field: expected value for each claim.')
    const item={field,expected}
-   return {...item,snapshot:check(i,item)}
+   return {...item,snapshot:capture(i,item)}
   })
   guard(new Set(claims(c).map(x=>x.field)).size===claims(c).length,'Each claim field must be unique.')
   guard(snapshots(c).every(x=>x.value.length<=500),'Choose shorter evidence lines.')
@@ -114,9 +133,11 @@ export async function execute(io,user,p){
   c.review='Acknowledged';c.reviewedBy=user;c.reviewedAt=new Date().toISOString()
   c.acknowledgedWarnings=unresolved;event('Acknowledged',{unresolvedEvidence:unresolved})
  }
+ c.operationId=crypto.randomUUID()
  c.state='Sending';event('Assignment requested');await save()
  try{
   i=await io.read();guard(i.owner===c.from&&!show().stale,'Issue changed.')
+  guard(await io.target(c.to),'Recipient no longer assignable.')
   await io.assign(c.to)
   i=await io.read();guard(i.owner===c.to,'Assignment unconfirmed.')
  }catch{

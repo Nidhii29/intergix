@@ -17,7 +17,7 @@ function adapter(id){
  const key='relay:'+id
  return {
   async read(){
-   return issueView(await jira(route`/rest/api/3/issue/${id}?fields=summary,description,assignee,priority,labels,comment,issuelinks`))
+   return issueView(await jira(route`/rest/api/3/issue/${id}?fields=summary,status,description,assignee,priority,labels,comment,issuelinks`))
   },
   load:()=>kvs.get(key),save:s=>kvs.set(key,s),
   async target(account){
@@ -49,5 +49,5 @@ export async function contextForAgent(payload){
  const key=String(payload.issueKey||'').trim()
  const {id}=await jira(route`/rest/api/3/issue/${key}?fields=summary`)
  const v=await execute(adapter(id),null,{action:'load'})
- return {owner:v.i.name,brief:v.brief,evidence:v.checks,changed:v.stale,review:v.card?.review,visibleDiscussion:v.i.comments,linkedIssues:v.i.links,history:v.history.map(h=>[h.sender,h.recipient,h.role,h.confirmed])}
+ return {issue:v.i.key,policy:v.risk,drift:v.drift,external:v.external,state:v.card?.state,recipient:v.card?.recipient,owner:v.i.name,brief:v.brief,evidence:v.checks,changed:v.stale,review:v.card?.review,visibleDiscussion:v.i.comments,linkedIssues:v.i.links,history:v.history.map(h=>[h.sender,h.recipient,h.role,h.confirmed])}
 }

@@ -16,9 +16,9 @@ Build a native Jira Forge issue panel with explicit role-aware engineering hando
 
 ## Next work, in order
 
-1. In a clean checkout run npm test and npm run demo. Open Integrix.html. Test the sample conflict, acceptance and subsequent drift.
+1. Run npm ci, npm test and npm run build. See DEMO.md for the guided sample. Browser flow tested through selective drift. The UI builds and all 27 Node tests pass. Forge lint requires app registration.
 2. Configure a development Jira site and two separately authorized test accounts with Browse Projects and Assign Issues permissions. Use .env.example as template. npm run jira:check then npm run jira:run. Test actual reassignment and reload. See START-HERE.md.
-3. On a network-connected environment install npm packages and register, build, lint, deploy and install Forge against the development site. Verify manifest schema, storage lock behavior and exact module availability. Never commit a token. Verify native integration and Rovo action identity using real users.
+3. Register, build, lint, deploy and install Forge against the development site. Verify manifest schema, storage lock behavior and exact module availability. Never commit a token. Verify native integration and Rovo action identity using real users.
 4. Improve the role-specific brief using Rovo. Cite accessible comment IDs and source locators; do not blindly trust discussion or AI output.
 5. Harden ownership consistency, event-driven freshness monitoring, retention and concurrency. Test external Jira reassignment, failed writes, and permission denial.
 6. Optional Superlinked SIE: use an API key provided locally, run node --env-file=.env.token.local sie-check.js on synthetic strings. Add opt-in semantic advisory comparisons only with explicit authorization for data sent to SIE. Similarity does not establish agreement; a change from three to five retries may have high similarity. Keep the deterministic result independent.

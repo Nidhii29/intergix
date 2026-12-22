@@ -16,6 +16,18 @@ try{
  users.forEach(([id,name])=>select.add(new Option(name,id)))
  label.append(select);bar.append(label)
  const status=document.createElement('strong');status.textContent='Live Jira · changes affect the configured issue';bar.prepend(status)
+ const test=document.createElement('button'),result=document.createElement('output')
+ test.textContent='Compare sample retries with Superlinked'
+ test.onclick=async()=>{
+  test.disabled=true
+  result.textContent='Comparing synthetic examples…'
+  try{
+   const {similarity}=await request({action:'semantic-demo'})
+   result.textContent='3 vs 5 retries · Similarity '+similarity.toFixed(4)+' · The counts still conflict. This score never overrides review.'
+  }catch(e){result.textContent=e.message}
+  finally{test.disabled=false}
+ }
+ bar.append(test,result)
  const reload=mount(request)
  select.onchange=()=>{actor=select.value;reload()}
 }catch(e){document.getElementById('error').textContent=e.message}
