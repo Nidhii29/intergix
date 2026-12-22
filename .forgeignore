@@ -1,0 +1,7 @@
+.env*
+.integrix-data/**
+Integrix.html
+local.js
+tests/**
+ui/**
+build.js
