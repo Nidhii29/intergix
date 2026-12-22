@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Integrix · Engineering handoffs</title><style>* {
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RelayProof · Continuously verifiable handoffs</title><style>* {
   box-sizing: border-box;
 }
 body {
@@ -484,6 +484,161 @@ footer {
 .preview .row + .row {
   border-top: 1px solid #dfe7ef;
 }
+.pipeline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.stage {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e9eef7;
+  color: #49607d;
+}
+.stage-done {
+  background: #d6f6e8;
+  color: #006547;
+}
+.stage-active {
+  background: #145cec;
+  color: #fff;
+}
+.stage-sep {
+  color: #8aa0bc;
+  font-size: 13px;
+}
+.hash-pill {
+  background: #eef2f9;
+  color: #2f4766;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+.Outdated {
+  background: #ffd9d2;
+  color: #9b1c1c;
+}
+.Re-verified,
+.Valid {
+  background: #d6f6e8;
+  color: #006547;
+}
+.Advisory {
+  background: #ede7ff;
+  color: #5b37a6;
+}
+.drift-alert {
+  background: #fff1ef;
+  border: 1px solid #f5b4aa;
+  border-left: 5px solid #c92a2a;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin: 14px 0;
+  color: #7a1c1c;
+}
+.drift-alert p {
+  margin: 8px 0 4px;
+}
+.verify-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  background: #f4f7fc;
+  border: 1px solid #dce5f2;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 12px 0 16px;
+}
+.verify-strip small {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.verify-strip strong,
+.verify-strip code {
+  font-size: 13px;
+}
+.contract-box {
+  background: #f8fafd;
+  border: 1px solid #dce5f2;
+  border-radius: 10px;
+  padding: 14px;
+  margin: 12px 0 16px;
+}
+.contract-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.contract-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+}
+.contract-preview {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #ccdbea;
+}
+.advisory-box {
+  background: #f7f4ff;
+  border: 1px solid #d9ccff;
+  border-radius: 10px;
+  padding: 14px;
+  margin: 14px 0;
+  color: #3d2473;
+}
+.advisory-box p {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.diff-table th,
+.diff-table td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid #dce5f2;
+}
+.diff-table tr.row-changed {
+  background: #fff2e8;
+}
+.reverify-box {
+  background: #edf4ff;
+  border: 1px solid #bdd5ff;
+  border-radius: 10px;
+  padding: 14px;
+  margin: 14px 0;
+}
+.reverify-box p {
+  margin: 8px 0 10px;
+  font-size: 14px;
+}
+.claim-hash {
+  margin-left: auto;
+  font-size: 11px;
+  color: #536580;
+}
+.receipt-hashes,
+.verify-log {
+  margin: 6px 0;
+}
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
 </style></head><body><main><div id="controls"></div><div id="error" role="alert"></div><div id="panel" aria-live="polite">Loading issue…</div></main><script>// Deployment-controlled policy configuration. Browser payloads cannot set rules.
 const policyConfig = {
   version: 1,
@@ -493,6 +648,110 @@ const policyConfig = {
   quickLabel: 'routine',
   // Example: { project: 'PAY', label: 'production', mode: 'Strict', reason: 'Production payment changes need verified evidence.' }
   projectRules: [],
+}
+
+const rolePipeline = ['Developer', 'Reviewer', 'QA', 'Security', 'Release']
+
+const roleContracts = {
+  Developer: {
+    stage: 1,
+    next: 'Reviewer',
+    purpose: 'Reproduce the issue, document the fix, and anchor baseline evidence claims.',
+    requirements: [
+      { id: 'notes', label: 'Implementation / repro summary', kind: 'handoff', field: 'changes' },
+      { id: 'claims', label: 'Verifiable evidence claims', kind: 'claims' },
+    ],
+  },
+  Reviewer: {
+    stage: 2,
+    next: 'QA',
+    purpose: 'Inspect changed behavior, lock design decisions, and highlight edge cases.',
+    requirements: [
+      { id: 'notes', label: 'Change summary', kind: 'handoff', field: 'changes' },
+      { id: 'claims', label: 'Verifiable evidence claims', kind: 'claims' },
+      { id: 'decisions', label: 'Decisions locked', kind: 'handoff', field: 'decisions' },
+    ],
+  },
+  QA: {
+    stage: 3,
+    next: 'Security',
+    purpose: 'Validate acceptance criteria, boundary cases, and locked decisions.',
+    requirements: [
+      { id: 'claims', label: 'All evidence claims supported', kind: 'claims' },
+      { id: 'edgeCases', label: 'Edge cases to test', kind: 'handoff', field: 'edgeCases' },
+      { id: 'decisions', label: 'Decisions locked', kind: 'handoff', field: 'decisions' },
+    ],
+  },
+  Security: {
+    stage: 4,
+    next: 'Release',
+    purpose: 'Verify trust boundaries, security decisions, and open risk blockers.',
+    requirements: [
+      { id: 'claims', label: 'All evidence claims supported', kind: 'claims' },
+      { id: 'decisions', label: 'Trust boundary / decisions', kind: 'handoff', field: 'decisions' },
+      { id: 'blockers', label: 'Open blockers / risk notes', kind: 'handoff', field: 'blockers' },
+    ],
+  },
+  Release: {
+    stage: 5,
+    next: null,
+    purpose: 'Confirm validation evidence, rollback plan, and blocker clearance.',
+    requirements: [
+      { id: 'claims', label: 'All evidence claims supported', kind: 'claims' },
+      { id: 'decisions', label: 'Rollback / release decisions', kind: 'handoff', field: 'decisions' },
+      { id: 'blockers', label: 'Blocker clearance status', kind: 'handoff', field: 'blockers' },
+    ],
+  },
+}
+
+function evaluateRoleContract(role, cardOrDraft, claimChecks = []) {
+  const spec = roleContracts[role] || roleContracts.QA
+  const handoff = cardOrDraft?.handoff || {
+    changes: cardOrDraft?.notes || '',
+    edgeCases: cardOrDraft?.edgeCases || '',
+    decisions: cardOrDraft?.decisions || '',
+    blockers: cardOrDraft?.blockers || '',
+  }
+  const items = spec.requirements.map((req) => {
+    if (req.kind === 'claims') {
+      const total = claimChecks.length
+      const supported = claimChecks.filter((x) => x.status === 'Supported').length
+      const hasConflict = claimChecks.some((x) => x.status === 'Conflicting')
+      const status =
+        total > 0 && supported === total ? 'Supported' : hasConflict ? 'Conflicting' : 'Missing'
+      return {
+        id: req.id,
+        label: req.label,
+        mandatory: true,
+        status,
+        detail: total
+          ? `${supported} of ${total} claim(s) supported.`
+          : 'No evidence claims provided.',
+      }
+    }
+    const raw = String(handoff[req.field] || '').trim()
+    const satisfied = raw.length > 0
+    return {
+      id: req.id,
+      label: req.label,
+      mandatory: true,
+      status: satisfied ? 'Supported' : 'Missing',
+      detail: satisfied ? 'Provided in handoff brief.' : `Missing mandatory ${role} contract field.`,
+    }
+  })
+  const missing = items.filter((x) => x.status !== 'Supported')
+  return {
+    role: roleContracts[role] ? role : 'QA',
+    stage: spec.stage,
+    nextRole: spec.next,
+    purpose: spec.purpose,
+    pipeline: rolePipeline,
+    items,
+    missing,
+    satisfiedCount: items.length - missing.length,
+    totalCount: items.length,
+    complete: missing.length === 0,
+  }
 }
 
 function classifyRisk(issue, config = policyConfig) {
@@ -537,7 +796,176 @@ function classifyRisk(issue, config = policyConfig) {
 }
 
 
-const roles = ['Developer', 'Reviewer', 'QA', 'Security', 'Release']
+const roles = rolePipeline
+const SHA256_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]
+function sha256(input) {
+  const bytes = new TextEncoder().encode(String(input))
+  const bitLen = bytes.length * 8
+  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64
+  const buf = new Uint8Array(paddedLen)
+  buf.set(bytes)
+  buf[bytes.length] = 0x80
+  const view = new DataView(buf.buffer)
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false)
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false)
+  let h0 = 0x6a09e667,
+    h1 = 0xbb67ae85,
+    h2 = 0x3c6ef372,
+    h3 = 0xa54ff53a,
+    h4 = 0x510e527f,
+    h5 = 0x9b05688c,
+    h6 = 0x1f83d9ab,
+    h7 = 0x5be0cd19
+  const w = new Uint32Array(64)
+  for (let i = 0; i < paddedLen; i += 64) {
+    for (let j = 0; j < 16; j++) w[j] = view.getUint32(i + j * 4, false)
+    for (let j = 16; j < 64; j++) {
+      const s0 = ((w[j - 15] >>> 7) | (w[j - 15] << 25)) ^ ((w[j - 15] >>> 18) | (w[j - 15] << 14)) ^ (w[j - 15] >>> 3)
+      const s1 = ((w[j - 2] >>> 17) | (w[j - 2] << 15)) ^ ((w[j - 2] >>> 19) | (w[j - 2] << 13)) ^ (w[j - 2] >>> 10)
+      w[j] = (w[j - 16] + s0 + w[j - 7] + s1) >>> 0
+    }
+    let a = h0,
+      b = h1,
+      c = h2,
+      d = h3,
+      e = h4,
+      f = h5,
+      g = h6,
+      h = h7
+    for (let j = 0; j < 64; j++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))
+      const ch = (e & f) ^ (~e & g)
+      const t1 = (h + S1 + ch + SHA256_K[j] + w[j]) >>> 0
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))
+      const maj = (a & b) ^ (a & c) ^ (b & c)
+      const t2 = (S0 + maj) >>> 0
+      h = g
+      g = f
+      f = e
+      e = (d + t1) >>> 0
+      d = c
+      c = b
+      b = a
+      a = (t1 + t2) >>> 0
+    }
+    h0 = (h0 + a) >>> 0
+    h1 = (h1 + b) >>> 0
+    h2 = (h2 + c) >>> 0
+    h3 = (h3 + d) >>> 0
+    h4 = (h4 + e) >>> 0
+    h5 = (h5 + f) >>> 0
+    h6 = (h6 + g) >>> 0
+    h7 = (h7 + h) >>> 0
+  }
+  return [h0, h1, h2, h3, h4, h5, h6, h7].map((x) => x.toString(16).padStart(8, '0')).join('')
+}
+function contextDigest(i) {
+  return sha256(
+    JSON.stringify({
+      key: i.key || '',
+      status: clean(i.status),
+      priority: clean(i.priority),
+      labels: [...(i.labels || [])].sort(),
+      lines: (i.lines || []).map(clean),
+      links: (i.links || []).map((x) => [x.key, clean(x.status)]),
+    }),
+  )
+}
+function receiptDigest(c, prevHash = '') {
+  return sha256(
+    JSON.stringify({
+      id: c.id,
+      revision: c.revision || 0,
+      from: c.from,
+      to: c.to,
+      role: c.role,
+      created: c.created,
+      confirmed: c.confirmed || '',
+      reverifiedAt: c.reverifiedAt || '',
+      policy: c.policy?.fingerprint || c.mode,
+      contextHash: c.contextHash || '',
+      claims: snapshots(c).map((s) => s.hash || s.fingerprint),
+      prevReceiptHash: prevHash,
+    }),
+  )
+}
+const NUM_WORDS = { zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10' }
+function extractAdvisoryContradictions(i, claimChecks) {
+  const comments = i.comments || []
+  const findings = []
+  for (const comment of comments) {
+    const lower = String(comment.text || '').toLowerCase()
+    for (const item of claimChecks) {
+      const tokens = item.field
+        .toLowerCase()
+        .split(/\W+/)
+        .filter((t) => t.length >= 4)
+        .map((t) => (t.endsWith('y') ? t.slice(0, -1) : t))
+      if (!tokens.length || !tokens.some((t) => lower.includes(t))) continue
+      const expectedNum = /\d+/.exec(item.expected)?.[0]
+      if (!expectedNum) continue
+      const mentioned = new Set()
+      for (const m of lower.matchAll(/\b(\d+)\b/g)) mentioned.add(m[1])
+      for (const [word, digit] of Object.entries(NUM_WORDS))
+        if (new RegExp('\\b' + word + '\\b').test(lower)) mentioned.add(digit)
+      for (const num of mentioned) {
+        if (num !== expectedNum && (!item.value || num !== /\d+/.exec(item.value)?.[0])) {
+          findings.push({
+            commentId: comment.id,
+            author: comment.author,
+            field: item.field,
+            mentionedValue: num,
+            claimExpected: item.expected,
+            observedValue: item.value || 'Unavailable',
+            advisoryOnly: true,
+            authoritative: false,
+            summary: `Comment #${comment.id} (${comment.author}) mentions "${num}" for ${item.field}, which differs from verified evidence (${item.value || item.expected}).`,
+          })
+        }
+      }
+    }
+  }
+  return findings
+}
+function verifyReceiptChain(history = [], currentIssue = null) {
+  // history is newest-first; validate oldest-to-newest chain links.
+  const ordered = history.slice().reverse()
+  let prevHash = ''
+  const entries = ordered.map((h) => {
+    const expectedHash = h.receiptHash ? receiptDigest(h, h.prevReceiptHash || '') : ''
+    const hashMatch = !h.receiptHash || expectedHash === h.receiptHash
+    const chainValid = !h.prevReceiptHash || h.prevReceiptHash === prevHash
+    if (h.receiptHash) prevHash = h.receiptHash
+    const currentCtx = currentIssue ? contextDigest(currentIssue) : null
+    const contextMatch = !currentCtx || !h.contextHash || h.contextHash === currentCtx
+    const permissionValid = !currentIssue || !h.confirmedOwner || currentIssue.owner === h.confirmedOwner
+    return {
+      id: h.id,
+      revision: h.revision,
+      role: h.role,
+      receiptHash: h.receiptHash || '',
+      prevReceiptHash: h.prevReceiptHash || '',
+      hashMatch,
+      chainValid,
+      contextMatch,
+      permissionValid,
+    }
+  })
+  return {
+    valid: entries.every((x) => x.hashMatch && x.chainValid),
+    count: entries.length,
+    entries: entries.reverse(),
+  }
+}
 function guard(ok, msg) {
   if (!ok) throw Error(msg)
 }
@@ -613,6 +1041,15 @@ function previewClaims(issue, draft) {
   guard(new Set(rows.map((x) => x.field)).size === rows.length, 'Each claim field must be unique.')
   return rows.map((x) => ({ ...x, ...check(issue, x) }))
 }
+function previewContract(issue, draft) {
+  let rows = []
+  try {
+    rows = previewClaims(issue, draft)
+  } catch {
+    rows = []
+  }
+  return evaluateRoleContract(draft.role || 'QA', draft, rows)
+}
 function claims(c) {
   return [c, ...(c.additional || [])]
 }
@@ -636,12 +1073,14 @@ function checks(i, c) {
 }
 function capture(i, x) {
   const result = check(i, x)
+  const fingerprint = JSON.stringify([result.source, x.field, result.status, result.value])
   return {
     ...result,
     sourceId: i.id || i.key,
     locator: x.field,
     observedAt: new Date().toISOString(),
-    fingerprint: JSON.stringify([result.source, x.field, result.status, result.value]),
+    fingerprint,
+    hash: sha256(fingerprint),
   }
 }
 function snapshots(c) {
@@ -650,7 +1089,9 @@ function snapshots(c) {
 function claimDrift(i, c) {
   return checks(i, c).map((current, n) => {
     const before = snapshots(c)[n]
-    const changed = current.value !== before.value || current.status !== before.status
+    const currentHash = sha256(JSON.stringify([current.source, current.field, current.status, current.value]))
+    const beforeHash = before.hash || sha256(before.fingerprint || JSON.stringify([before.source, current.field, before.status, before.value]))
+    const changed = current.value !== before.value || current.status !== before.status || currentHash !== beforeHash
     const reason = !changed
       ? 'Unchanged'
       : current.status === 'Missing'
@@ -660,7 +1101,14 @@ function claimDrift(i, c) {
           : before.status === 'Missing' || before.status === 'Unknown'
             ? 'Evidence became available'
             : 'Evidence value changed'
-    return { field: current.field, expected: current.expected, before, current, changed, reason }
+    return {
+      field: current.field,
+      expected: current.expected,
+      before: { ...before, hash: beforeHash },
+      current: { ...current, hash: currentHash },
+      changed,
+      reason,
+    }
   })
 }
 function view(i, s) {
@@ -668,8 +1116,65 @@ function view(i, s) {
     e = c ? check(i, c) : null,
     mode = policy(i),
     risk = classifyRisk(i),
-    drift = c ? claimDrift(i, c) : []
+    drift = c ? claimDrift(i, c) : [],
+    currentChecks = c ? checks(i, c) : []
   const policyChanged = !!c && (c.policy ? c.policy.fingerprint !== risk.fingerprint : c.mode !== mode[0])
+  const stale = !!c && (drift.some((x) => x.changed) || policyChanged)
+  const external = !!c && i.owner !== (c.state === 'Transferred' ? c.to : c.from)
+  const contract = c ? evaluateRoleContract(c.role, c, currentChecks) : null
+  const currentContextHash = contextDigest(i)
+  const chain = verifyReceiptChain(s.history || [], i)
+  const approvalStatus = !c
+    ? 'None'
+    : c.state === 'Transferred'
+      ? stale
+        ? 'Outdated'
+        : c.reverifiedAt
+          ? 'Re-verified'
+          : 'Valid'
+      : c.state
+  const notifications =
+    c && c.state === 'Transferred' && stale
+      ? [
+          {
+            to: c.to,
+            recipient: c.recipient,
+            role: c.role,
+            severity: 'high',
+            title: `${c.role} approval outdated`,
+            message: `${drift
+              .filter((x) => x.changed)
+              .map((x) => x.field)
+              .join(', ') || 'Policy'} changed after ${c.recipient} accepted. Notify ${c.role} (${c.recipient}) for re-verification.`,
+            changedFields: drift.filter((x) => x.changed).map((x) => x.field),
+            at: new Date().toISOString(),
+          },
+        ]
+      : []
+  const verification = c
+    ? {
+        engine: 'deterministic-sha256-v1',
+        authoritative: true,
+        approvalStatus,
+        contextHash: currentContextHash,
+        acceptedContextHash: c.contextHash || '',
+        contextMatches: !c.contextHash || c.contextHash === currentContextHash,
+        receiptHash: c.receiptHash || '',
+        chainValid: chain.valid,
+        jiraStatus: clean(i.status) || 'Unknown',
+        jiraPriority: clean(i.priority) || 'Unknown',
+        ownerMatches: !external,
+        verifiedAt: new Date().toISOString(),
+        verdict: !chain.valid
+          ? 'Integrity Mismatch'
+          : external
+            ? 'Ownership Changed'
+            : stale
+              ? 'Context Drifted'
+              : 'Verified',
+      }
+    : null
+  const advisoryContradictions = c ? extractAdvisoryContradictions(i, currentChecks) : []
   const tips = {
     Developer: 'Reproduce the failure and check dependencies before applying a fix',
     Reviewer: 'Inspect changed behavior, design choices and remaining risks',
@@ -685,7 +1190,13 @@ function view(i, s) {
     risk,
     drift,
     policyChanged,
-    checks: c ? checks(i, c) : [],
+    contract,
+    approvalStatus,
+    notifications,
+    verification,
+    receiptChain: chain,
+    advisoryContradictions,
+    checks: currentChecks,
     brief: c
       ? tips[c.role] +
         ' · ' +
@@ -705,8 +1216,8 @@ function view(i, s) {
           )
           .join('')
       : '',
-    stale: !!c && (drift.some((x) => x.changed) || policyChanged),
-    external: !!c && i.owner !== (c.state === 'Transferred' ? c.to : c.from),
+    stale,
+    external,
   }
 }
 async function execute(io, user, p) {
@@ -755,7 +1266,22 @@ async function execute(io, user, p) {
     c.policyChangedAtConfirmation = show().policyChanged
     c.confirmedEvidence = checks(i, c)
     c.driftAtConfirmation = claimDrift(i, c).some((x) => x.changed)
-    event('Transferred')
+    c.contextHash = c.contextHash || contextDigest(i)
+    c.contract = evaluateRoleContract(c.role, c, c.confirmedEvidence)
+    c.prevReceiptHash = s.history[0]?.receiptHash || ''
+    c.receiptHash = receiptDigest(c, c.prevReceiptHash)
+    c.verificationHistory = [
+      {
+        type: 'Initial verification',
+        actor: c.reviewedBy || c.from,
+        at: c.confirmed,
+        contextHash: c.contextHash,
+        receiptHash: c.receiptHash,
+        jiraStatus: clean(i.status) || 'Unknown',
+        verdict: c.driftAtConfirmation ? 'Context Drifted' : 'Verified',
+      },
+    ]
+    event('Transferred', { receiptHash: c.receiptHash.slice(0, 12) })
     s.history.unshift(structuredClone(c))
     await save()
   }
@@ -792,12 +1318,14 @@ async function execute(io, user, p) {
       blockers: clean(p.blockers).slice(0, 400),
     }
     c.snapshot = capture(i, c)
+    c.contextHash = contextDigest(i)
     c.revision = s.version + 1
     c.additional = extra.map(({ field, expected }) => ({
       field,
       expected,
       snapshot: capture(i, { field, expected }),
     }))
+    c.contract = evaluateRoleContract(c.role, c, checks(i, c))
     guard(
       snapshots(c).every((x) => x.value.length <= 500),
       'Choose shorter evidence lines.',
@@ -838,6 +1366,91 @@ async function execute(io, user, p) {
       }
       return show()
     }
+    if (p.action === 'reverify') {
+      guard(c.state === 'Transferred', 'Only a transferred handoff can be re-verified.')
+      guard(user === c.to || user === i.owner, 'Only the current approver or owner can re-verify.')
+      guard(i.owner === c.to, 'Jira ownership changed externally. Reconcile ownership before re-verifying.')
+      const previousReceiptId = c.id
+      const previousReceiptHash = s.history[0]?.receiptHash || c.receiptHash || ''
+      const updatedExpected = p.expectedValues || {}
+      const nextPrimaryExpected =
+        updatedExpected[c.field] !== undefined
+          ? clean(updatedExpected[c.field])
+          : p.adoptObserved === true
+            ? check(i, c).value || c.expected
+            : c.expected
+      guard(nextPrimaryExpected && nextPrimaryExpected.length <= 160, 'Provide a valid expected value.')
+      const nextAdditional = (c.additional || []).map((item) => {
+        const exp =
+          updatedExpected[item.field] !== undefined
+            ? clean(updatedExpected[item.field])
+            : p.adoptObserved === true
+              ? check(i, item).value || item.expected
+              : item.expected
+        return { field: item.field, expected: exp, snapshot: capture(i, { field: item.field, expected: exp }) }
+      })
+      const candidate = {
+        ...structuredClone(c),
+        id: crypto.randomUUID(),
+        expected: nextPrimaryExpected,
+        snapshot: capture(i, { field: c.field, expected: nextPrimaryExpected }),
+        additional: nextAdditional,
+        policy: classifyRisk(i),
+        mode,
+        contextHash: contextDigest(i),
+        revision: s.version + 1,
+      }
+      const nextChecks = checks(i, candidate)
+      const nextContract = evaluateRoleContract(candidate.role, candidate, nextChecks)
+      guard(
+        mode !== 'Strict' || nextChecks.every((x) => x.status === 'Supported'),
+        'Strict policy requires all claims to match current Jira evidence before re-verifying.',
+      )
+      const hasUnresolved = nextChecks.some((x) => x.status !== 'Supported') || !nextContract.complete
+      guard(
+        !hasUnresolved || p.acknowledgeWarnings === true || p.acknowledgeContract === true,
+        'Acknowledge unresolved evidence or contract gaps before re-verifying.',
+      )
+      const now = new Date().toISOString()
+      const note = clean(p.note).slice(0, 400) || 'Re-verified against updated Jira context.'
+      candidate.review = 'Re-verified'
+      candidate.reverifiedBy = user
+      candidate.reverifiedAt = now
+      candidate.reverificationNote = note
+      candidate.supersedesReceiptId = previousReceiptId
+      candidate.confirmed = now
+      candidate.confirmation = 'Re-verified against updated Jira context'
+      candidate.confirmedOwner = i.owner
+      candidate.confirmedEvidence = nextChecks
+      candidate.driftAtConfirmation = false
+      candidate.policyChangedAtConfirmation = false
+      candidate.contract = nextContract
+      candidate.prevReceiptHash = previousReceiptHash
+      candidate.receiptHash = receiptDigest(candidate, previousReceiptHash)
+      candidate.verificationHistory = [
+        {
+          type: 'Re-verified',
+          actor: user,
+          at: now,
+          note,
+          contextHash: candidate.contextHash,
+          receiptHash: candidate.receiptHash,
+          jiraStatus: clean(i.status) || 'Unknown',
+          verdict: 'Verified',
+        },
+        ...(c.verificationHistory || []),
+      ]
+      c = candidate
+      s.card = c
+      s.history.unshift(structuredClone(c))
+      event('Re-verified', {
+        note,
+        supersedesReceiptId: previousReceiptId,
+        receiptHash: c.receiptHash.slice(0, 12),
+      })
+      await save()
+      return show()
+    }
     guard(
       c.state === 'Pending' && user === c.to && i.owner === c.from,
       'Only the designated recipient can review.',
@@ -855,13 +1468,24 @@ async function execute(io, user, p) {
       mode !== 'Strict' || snapshots(c).every((x) => x.status === 'Supported'),
       'Strict policy requires matching evidence for every claim.',
     )
+    const liveContract = evaluateRoleContract(c.role, c, checks(i, c))
     const unresolved = snapshots(c).some((x) => x.status !== 'Supported')
-    guard(!unresolved || p.acknowledgeWarnings === true, 'Acknowledge unresolved evidence before accepting.')
+    const contractMissing = p.enforceContract === true && !liveContract.complete
+    guard(
+      !unresolved || p.acknowledgeWarnings === true,
+      'Acknowledge unresolved evidence before accepting.',
+    )
+    guard(
+      !contractMissing || p.acknowledgeContract === true || p.acknowledgeWarnings === true,
+      'Acknowledge missing role contract evidence before accepting.',
+    )
     c.review = 'Acknowledged'
     c.reviewedBy = user
     c.reviewedAt = new Date().toISOString()
     c.acknowledgedWarnings = unresolved
-    event('Acknowledged', { unresolvedEvidence: unresolved })
+    c.acknowledgedContractGaps = contractMissing
+    c.contract = liveContract
+    event('Acknowledged', { unresolvedEvidence: unresolved, contractGaps: contractMissing })
   }
   c.operationId = crypto.randomUUID()
   c.state = 'Sending'
@@ -904,6 +1528,7 @@ function mount(call, demo = false, decorate = () => {}) {
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;')
   const tag = (x) => '<span class="pill ' + esc(x) + '">' + esc(x) + '</span>'
+  const shortHash = (h) => (h ? String(h).slice(0, 10) : '—')
   let busy = false
   async function run(payload = { action: 'load' }) {
     if (busy) return
@@ -930,17 +1555,42 @@ function mount(call, demo = false, decorate = () => {}) {
       failed = ['Sending', 'Failed'].includes(c?.state)
     const review = pending && user === c.to && !v.external
     const warnings = v.checks.some((x) => x.status !== 'Supported')
+    const contractMissing = !!v.contract && !v.contract.complete
+    const needsAck = (warnings && mode[0] === 'Standard') || (contractMissing && !(mode[0] === 'Strict' && warnings))
+    const canReverify = c?.state === 'Transferred' && v.approvalStatus === 'Outdated' && (user === c.to || user === i.owner) && !v.external
     const fields = i.lines.filter((l) => l.includes(':'))
     const example = fields[0] || 'Requirement: '
     const field = c?.field || example.split(':')[0].trim()
     const expected =
       c?.expected ?? (demo && i.key === 'PAY-142' ? '3' : example.slice(example.indexOf(':') + 1).trim())
-    root.innerHTML = `<header><strong><b>⇄</b> Integrix</strong><button id="refresh">↻ Refresh</button></header>
+    root.innerHTML = `<header><strong><b>⇄</b> RelayProof</strong><button id="refresh">↻ Refresh</button></header>
   <div class="meta">${esc(i.key)} · ${esc(i.priority)} priority ${esc(i.status || '')}</div>
   <h1>${esc(i.title)}</h1>
-  <div class="row">${tag(mode[0])} ${esc(mode[1])}</div>
+  <div class="row">${tag(mode[0])} ${v.approvalStatus && v.approvalStatus !== 'None' ? tag(v.approvalStatus) : ''} ${v.verification ? '<span class="pill hash-pill" title="Deterministic SHA-256 context digest">SHA-256 · ' + esc(shortHash(v.verification.contextHash)) + '</span>' : ''} ${esc(mode[1])}</div>
+  <div class="pipeline" aria-label="Role handoff pipeline">${roles
+    .map(
+      (r, idx) =>
+        '<span class="stage ' +
+        (c?.role === r ? 'stage-active' : v.history.some((h) => h.role === r) ? 'stage-done' : '') +
+        '">' +
+        esc(r) +
+        '</span>' +
+        (idx < roles.length - 1 ? '<span class="stage-sep">→</span>' : ''),
+    )
+    .join('')}</div>
   <details><summary>Why this review policy?</summary><ul>${v.risk.matches.map((x) => '<li>' + esc(x.reason) + ' <small>(' + esc(x.id) + ')</small></li>').join('')}</ul><small>Policy version ${esc(v.risk.version)} · ${mode[0] === 'Strict' ? 'Every claim must be supported.' : mode[0] === 'Quick' ? 'Recipient review is not required. Evidence is still checked.' : 'Recipient review and explicit acknowledgement of unresolved evidence are required.'}</small></details>
   <section class="relay"><div><small>Current owner</small><h3>${esc(i.name)}</h3></div><span>→</span><div><small>${pending ? 'Incoming · ' + esc(c.role) : 'Handoff'}</small><h3>${pending ? esc(c.recipient) : esc(c?.state || 'Ready to prepare')}</h3></div></section>
+  ${
+    v.notifications?.length
+      ? '<div class="drift-alert" role="alert"><div class="row">' +
+        tag('Outdated') +
+        '<strong>Context Drift Detected · ' +
+        esc(v.notifications[0].title) +
+        '</strong></div><p>' +
+        esc(v.notifications[0].message) +
+        '</p><small>Historical approvals remain immutable in the verified receipt audit trail.</small></div>'
+      : ''
+  }
   ${
     v.history.length
       ? '<div class="row trail">' +
@@ -963,10 +1613,53 @@ function mount(call, demo = false, decorate = () => {}) {
   }
   ${
     c
-      ? `<section><div class="row"><h2>${esc(c.role)} brief</h2>${tag(c.state)}</div>
-  <p>${esc(v.brief)}</p>${v.checks
+      ? `<section><div class="row"><h2>${esc(c.role)} brief</h2>${tag(c.state)}${v.approvalStatus === 'Outdated' ? tag('Outdated') : v.approvalStatus === 'Re-verified' ? tag('Re-verified') : ''}</div>
+  ${
+    v.verification
+      ? '<div class="verify-strip"><div><small>Deterministic verification</small><strong>' +
+        esc(v.verification.verdict) +
+        '</strong></div><div><small>Context hash</small><code>' +
+        esc(shortHash(v.verification.contextHash)) +
+        '</code></div><div><small>Receipt hash</small><code>' +
+        esc(shortHash(v.verification.receiptHash)) +
+        '</code></div><div><small>Audit chain</small><strong>' +
+        (v.verification.chainValid ? 'Valid (' + v.receiptChain.count + ')' : 'Mismatch') +
+        '</strong></div><div><small>Jira status</small><strong>' +
+        esc(v.verification.jiraStatus) +
+        '</strong></div></div>'
+      : ''
+  }
+  <p>${esc(v.brief)}</p>
+  ${
+    v.contract
+      ? '<div class="contract-box"><div class="row"><strong>' +
+        esc(v.contract.role) +
+        ' evidence contract</strong>' +
+        tag(v.contract.complete ? 'Supported' : 'Missing') +
+        '<small>' +
+        esc(v.contract.satisfiedCount) +
+        ' of ' +
+        esc(v.contract.totalCount) +
+        ' mandatory requirements met</small></div><ul class="contract-list">' +
+        v.contract.items
+          .map(
+            (item) =>
+              '<li>' +
+              tag(item.status) +
+              ' <strong>' +
+              esc(item.label) +
+              '</strong> <small>' +
+              esc(item.detail) +
+              '</small></li>',
+          )
+          .join('') +
+        '</ul></div>'
+      : ''
+  }
+  ${v.checks
     .map((x, n) => {
       const snap = n === 0 ? c.snapshot : c.additional[n - 1].snapshot
+      const driftRow = v.drift[n]
       return (
         '<div class="evidence"><div class="row">' +
         tag(x.status) +
@@ -974,6 +1667,7 @@ function mount(call, demo = false, decorate = () => {}) {
         esc(x.field) +
         '</strong>' +
         (snap.value !== x.value || snap.status !== x.status ? tag('Stale') : '') +
+        (driftRow?.current?.hash ? '<code class="claim-hash">' + esc(shortHash(driftRow.current.hash)) + '</code>' : '') +
         '</div>Expected ' +
         esc(x.expected) +
         ' · Current ' +
@@ -988,38 +1682,56 @@ function mount(call, demo = false, decorate = () => {}) {
       )
     })
     .join('')}
+  ${
+    v.advisoryContradictions?.length
+      ? '<div class="advisory-box"><div class="row"><span class="pill Advisory">Rovo Advisory · Not Verification</span><strong>Discussion contradictions detected</strong></div>' +
+        v.advisoryContradictions
+          .map((f) => '<p>' + esc(f.summary) + '</p>')
+          .join('') +
+        '<small>Comments are untrusted discussion context. Deterministic Jira & hash checks remain authoritative.</small></div>'
+      : ''
+  }
   <p>Recipient review · ${esc(c.review)} ${c.revision ? ' · Revision ' + esc(c.revision) : ''}</p>
   ${
     v.drift.some((x) => x.changed)
-      ? '<div class="evidence"><strong>Claim changes since preparation</strong>' +
+      ? '<div class="evidence comparison-box"><strong>Version comparison · Accepted baseline vs current Jira</strong><table class="diff-table"><thead><tr><th>Claim</th><th>At handoff</th><th>Current Jira</th><th>Hash</th></tr></thead><tbody>' +
         v.drift
-          .filter((x) => x.changed)
           .map(
             (x) =>
-              '<p>' +
+              '<tr class="' +
+              (x.changed ? 'row-changed' : '') +
+              '"><td><strong>' +
               esc(x.field) +
-              ': ' +
-              esc(x.reason) +
-              '<br>' +
+              '</strong></td><td>' +
               esc(x.before.value || 'Unavailable') +
-              ' (' +
+              ' <small>(' +
               esc(x.before.status) +
-              ') → ' +
+              ')</small></td><td>' +
               esc(x.current.value || 'Unavailable') +
-              ' (' +
+              ' <small>(' +
               esc(x.current.status) +
-              ')</p>',
+              ')</small></td><td><code>' +
+              esc(shortHash(x.before.hash)) +
+              (x.changed ? ' → ' + esc(shortHash(x.current.hash)) : ' ✓') +
+              '</code></td></tr>',
           )
           .join('') +
-        '</div>'
+        '</tbody></table></div>'
+      : ''
+  }
+  ${
+    canReverify
+      ? '<div class="reverify-box"><div class="row"><strong>Re-verification workflow</strong>' +
+        tag('Outdated') +
+        '</div><p>Update the verified baseline to match the current Jira context while preserving your original approval receipt in the audit trail.</p><div class="row"><input id="reverify-note" aria-label="Re-verification note" placeholder="Re-verification note (e.g. Retested 7 retries & idempotency)"><button id="reverify-btn" class="primary">Re-verify against current context</button></div></div>'
       : ''
   }
   ${v.policyChanged ? '<aside>The policy rules or their matched reasons changed. Prepare a new revision.</aside>' : ''}
   ${c.reason ? '<aside>' + esc(c.reason) + '</aside>' : ''}
-  ${v.stale ? '<aside>Evidence or policy changed. The owner must prepare a new revision.</aside>' : ''}
+  ${v.stale ? '<aside>Evidence or policy changed. ' + (c.state === 'Transferred' ? 'Re-verify the accepted handoff or prepare a new revision.' : 'The owner must prepare a new revision.') + '</aside>' : ''}
   ${v.external ? '<aside>Jira ownership differs from the last card. Confirm the current owner.</aside>' : ''}
   ${failed ? '<aside>' + esc(c.failure || 'Assignment needs confirmation. Check Jira before resubmitting.') + '</aside><button id="reconcile">Reconcile with Jira</button>' : ''}
-  ${review ? `${warnings && mode[0] === 'Standard' ? '<label class="ack"><input type="checkbox" id="ack-warnings">I understand that some evidence is unresolved. My acknowledgement does not verify those claims.</label>' : ''}<div class="row"><button id="accept" class="primary" ${v.stale || (mode[0] === 'Strict' && warnings) || (mode[0] === 'Standard' && warnings) ? 'disabled' : ''}>Accept & take ownership</button><input id="reason" aria-label="Return reason" placeholder="Reason for returning"><button id="back">Return to sender</button></div>` : ''}
+  ${review ? `${needsAck ? '<label class="ack"><input type="checkbox" id="ack-warnings">I acknowledge the ' + (warnings && contractMissing ? 'unresolved evidence and missing role contract items' : warnings ? 'unresolved evidence' : 'missing role contract items') + '. My acknowledgement does not verify those claims.</label>' : ''}<div class="row"><button id="accept" class="primary" ${v.stale || (mode[0] === 'Strict' && warnings) || needsAck ? 'disabled' : ''}>Accept & take ownership</button><input id="reason" aria-label="Return reason" placeholder="Reason for returning"><button id="back">Return to sender</button></div>` : ''}
   </section>`
       : ''
   }
@@ -1039,7 +1751,7 @@ function mount(call, demo = false, decorate = () => {}) {
   <label>What changed<textarea name="notes" maxlength="1500" required rows="3">${esc(c?.notes || (demo ? i.title : ''))}</textarea></label>
   <div class="grid"><label>Edge cases to test<textarea name="edgeCases" maxlength="400" rows="2">${esc(c?.handoff?.edgeCases || (demo && i.key === 'PAY-142' ? 'Check the final retry and idempotency.' : ''))}</textarea></label><label>Decisions locked<textarea name="decisions" maxlength="400" rows="2">${esc(c?.handoff?.decisions || '')}</textarea></label></div>
   <label>Open blockers<textarea name="blockers" maxlength="400" rows="2">${esc(c?.handoff?.blockers || '')}</textarea></label>
-  <div class="preview"><strong>Evidence preview</strong><div id="preview" aria-live="polite"></div><small>Based on the last issue read. Submission checks Jira again.</small></div>
+  <div class="preview"><strong>Evidence & role contract preview</strong><div id="preview" aria-live="polite"></div><div id="contract-preview" class="contract-preview"></div><small>Based on the last issue read. Submission checks Jira again.</small></div>
   <button class="primary">${mode[0] === 'Quick' ? 'Transfer immediately' : 'Send for review'} →</button></form></section>`
       : !c
         ? '<aside>The current Jira assignee can prepare a handoff.</aside>'
@@ -1051,14 +1763,14 @@ function mount(call, demo = false, decorate = () => {}) {
     v.history
       .map(
         (h) =>
-          `<details><summary>${esc(h.sender)} → ${esc(h.recipient)} · ${esc(h.role)}</summary><p>${esc(new Date(h.confirmed).toLocaleString())} · ${esc(h.mode)} · ${esc(h.review)}</p><small>${esc(h.confirmation)} · Revision ${esc(h.revision || '—')} · ${esc(h.operationId || h.id)}</small>${h.policyChangedAtConfirmation ? '<aside>Review policy changed during assignment.</aside>' : ''}${[h, ...(h.additional || [])].map((x) => '<div class="evidence">' + tag(x.snapshot.status) + ' ' + esc(x.field) + ' = ' + esc(x.expected) + ' | Observed ' + esc(x.snapshot.value || 'Unavailable') + '</div>').join('')}${h.driftAtConfirmation ? '<aside>Evidence changed during assignment. Review the current claims.</aside>' : ''}<p>${esc(h.notes)}${[
+          `<details><summary>${esc(h.sender)} → ${esc(h.recipient)} · ${esc(h.role)}${h.review === 'Re-verified' ? ' · Re-verified' : ''}</summary><p>${esc(new Date(h.confirmed).toLocaleString())} · ${esc(h.mode)} · ${esc(h.review)}${h.contract ? ' · Contract ' + esc(h.contract.satisfiedCount) + '/' + esc(h.contract.totalCount) : ''}</p><small>${esc(h.confirmation)} · Revision ${esc(h.revision || '—')} · ${esc(h.operationId || h.id)}</small>${h.receiptHash ? '<div class="receipt-hashes"><small>Receipt SHA-256: <code>' + esc(shortHash(h.receiptHash)) + '</code>' + (h.prevReceiptHash ? ' · Prev: <code>' + esc(shortHash(h.prevReceiptHash)) + '</code>' : ' · Genesis') + (h.contextHash ? ' · Context: <code>' + esc(shortHash(h.contextHash)) + '</code>' : '') + '</small></div>' : ''}${h.policyChangedAtConfirmation ? '<aside>Review policy changed during assignment.</aside>' : ''}${[h, ...(h.additional || [])].map((x) => '<div class="evidence">' + tag(x.snapshot.status) + ' ' + esc(x.field) + ' = ' + esc(x.expected) + ' | Observed ' + esc(x.snapshot.value || 'Unavailable') + (x.snapshot.hash ? ' <code>' + esc(shortHash(x.snapshot.hash)) + '</code>' : '') + '</div>').join('')}${h.driftAtConfirmation ? '<aside>Evidence changed during assignment. Review the current claims.</aside>' : ''}${h.verificationHistory?.length ? '<div class="verify-log"><small><strong>Verification history:</strong> ' + h.verificationHistory.map((vh) => esc(vh.type) + ' by ' + esc(vh.actor) + ' (' + esc(vh.verdict) + ')').join(' · ') + '</small></div>' : ''}<p>${esc(h.notes)}${[
             'edgeCases',
             'decisions',
             'blockers',
           ]
             .filter((k) => h.handoff?.[k])
             .map((k) => '\n' + esc(k) + ': ' + esc(h.handoff[k]))
-            .join('')}</p></details>`,
+            .join('')}${h.reverificationNote ? '\nRe-verification: ' + esc(h.reverificationNote) : ''}</p></details>`,
       )
       .join('') || '<small>Confirmed transfers will appear here.</small>'
   }
@@ -1070,10 +1782,26 @@ function mount(call, demo = false, decorate = () => {}) {
     for (const action of ['accept', 'reconcile'])
       if (el(action))
         el(action).onclick = () =>
-          run({ action, version, acknowledgeWarnings: el('ack-warnings')?.checked === true })
+          run({
+            action,
+            version,
+            enforceContract: action === 'accept',
+            acknowledgeWarnings: el('ack-warnings')?.checked === true,
+            acknowledgeContract: el('ack-warnings')?.checked === true,
+          })
+    if (el('reverify-btn'))
+      el('reverify-btn').onclick = () =>
+        run({
+          action: 'reverify',
+          version,
+          adoptObserved: true,
+          note: el('reverify-note')?.value || '',
+          acknowledgeWarnings: true,
+          acknowledgeContract: true,
+        })
     if (el('ack-warnings'))
       el('ack-warnings').onchange = () => {
-        el('accept').disabled = v.stale || !el('ack-warnings').checked
+        el('accept').disabled = v.stale || (mode[0] === 'Strict' && warnings) || !el('ack-warnings').checked
       }
     if (el('back'))
       el('back').onclick = () => {
@@ -1084,8 +1812,9 @@ function mount(call, demo = false, decorate = () => {}) {
     el('role').value = c && c.state !== 'Transferred' ? c.role : 'QA'
     const form = el('form')
     function preview() {
+      const draft = Object.fromEntries(new FormData(form))
       try {
-        const rows = previewClaims(i, Object.fromEntries(new FormData(form)))
+        const rows = previewClaims(i, draft)
         el('preview').innerHTML = rows
           .map(
             (x) =>
@@ -1103,8 +1832,22 @@ function mount(call, demo = false, decorate = () => {}) {
       } catch (err) {
         el('preview').textContent = err.message
       }
+      if (el('contract-preview')) {
+        const ct = previewContract(i, draft)
+        el('contract-preview').innerHTML =
+          '<div class="row"><small><strong>' +
+          esc(ct.role) +
+          ' contract:</strong> ' +
+          esc(ct.satisfiedCount) +
+          '/' +
+          esc(ct.totalCount) +
+          ' met</small>' +
+          ct.items.map((item) => tag(item.status) + '<small>' + esc(item.label) + '</small>').join(' ') +
+          '</div>'
+      }
     }
     form.addEventListener('input', preview)
+    form.addEventListener('change', preview)
     preview()
     const select = el('to')
     async function find() {
@@ -1405,9 +2148,25 @@ function decorate(v, root, run) {
     download.onclick = () => {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(
-        new Blob([JSON.stringify({ sample: true, issue: d.key, receipts: v.history }, null, 2)], {
-          type: 'application/json',
-        }),
+        new Blob(
+          [
+            JSON.stringify(
+              {
+                sample: true,
+                platform: 'RelayProof',
+                issue: d.key,
+                verification: v.verification,
+                receiptChain: v.receiptChain,
+                receipts: v.history,
+              },
+              null,
+              2,
+            ),
+          ],
+          {
+            type: 'application/json',
+          },
+        ),
       )
       a.download = d.key + '-receipts.json'
       a.click()
@@ -1433,12 +2192,12 @@ function decorate(v, root, run) {
   left.className = 'workspace'
   right.className = 'context'
   const head = root.querySelector('header')
-  head.querySelector('strong').insertAdjacentHTML('beforeend', '<small> / Engineering handoffs</small>')
+  head.querySelector('strong').insertAdjacentHTML('beforeend', '<small> / Continuously verifiable handoffs</small>')
   const policy = root.querySelector('details')
   const heading = root.querySelector('h1')
   heading.after(root.querySelector('.row'))
   for (const item of [...root.children]) {
-    if ([head, heading, relay, guide].includes(item) || item.matches('.meta,.row')) continue
+    if ([head, heading, relay, guide].includes(item) || item.matches('.meta,.row,.pipeline,.drift-alert')) continue
     if (
       item === policy ||
       (item.matches('details') && /^(Issue description|Recent visible|Linked work)/.test(item.textContent))

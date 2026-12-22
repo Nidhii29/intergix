@@ -66,7 +66,13 @@ export async function contextForAgent(payload) {
   return {
     issue: v.i.key,
     policy: v.risk,
+    approvalStatus: v.approvalStatus,
+    verification: v.verification,
+    contract: v.contract,
     drift: v.drift,
+    notifications: v.notifications,
+    advisoryContradictions: v.advisoryContradictions,
+    advisoryNotice: 'Rovo context extraction is advisory only. Deterministic hash and Jira checks are authoritative.',
     external: v.external,
     state: v.card?.state,
     recipient: v.card?.recipient,
@@ -77,6 +83,13 @@ export async function contextForAgent(payload) {
     review: v.card?.review,
     visibleDiscussion: v.i.comments,
     linkedIssues: v.i.links,
-    history: v.history.map((h) => [h.sender, h.recipient, h.role, h.confirmed]),
+    history: v.history.map((h) => ({
+      sender: h.sender,
+      recipient: h.recipient,
+      role: h.role,
+      confirmed: h.confirmed,
+      review: h.review,
+      receiptHash: h.receiptHash || '',
+    })),
   }
 }

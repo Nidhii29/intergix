@@ -272,9 +272,25 @@ function decorate(v, root, run) {
     download.onclick = () => {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(
-        new Blob([JSON.stringify({ sample: true, issue: d.key, receipts: v.history }, null, 2)], {
-          type: 'application/json',
-        }),
+        new Blob(
+          [
+            JSON.stringify(
+              {
+                sample: true,
+                platform: 'RelayProof',
+                issue: d.key,
+                verification: v.verification,
+                receiptChain: v.receiptChain,
+                receipts: v.history,
+              },
+              null,
+              2,
+            ),
+          ],
+          {
+            type: 'application/json',
+          },
+        ),
       )
       a.download = d.key + '-receipts.json'
       a.click()
@@ -300,12 +316,12 @@ function decorate(v, root, run) {
   left.className = 'workspace'
   right.className = 'context'
   const head = root.querySelector('header')
-  head.querySelector('strong').insertAdjacentHTML('beforeend', '<small> / Engineering handoffs</small>')
+  head.querySelector('strong').insertAdjacentHTML('beforeend', '<small> / Continuously verifiable handoffs</small>')
   const policy = root.querySelector('details')
   const heading = root.querySelector('h1')
   heading.after(root.querySelector('.row'))
   for (const item of [...root.children]) {
-    if ([head, heading, relay, guide].includes(item) || item.matches('.meta,.row')) continue
+    if ([head, heading, relay, guide].includes(item) || item.matches('.meta,.row,.pipeline,.drift-alert')) continue
     if (
       item === policy ||
       (item.matches('details') && /^(Issue description|Recent visible|Linked work)/.test(item.textContent))
