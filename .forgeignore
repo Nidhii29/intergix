@@ -1,7 +1,10 @@
 .env*
 .integrix-data/**
+.relayproof-data/**
 Integrix.html
+RelayProof.html
 local.js
 tests/**
 ui/**
 build.js
+demo/**

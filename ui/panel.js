@@ -1,4 +1,4 @@
-import { roles, previewClaims, previewContract } from '../src/core.js'
+import { roles, previewClaims, previewContract, verifyReceiptChain, buildAgentContext } from '../src/core.js'
 export function mount(call, demo = false, decorate = () => {}) {
   const el = (id) => document.getElementById(id),
     root = el('panel')
@@ -30,7 +30,7 @@ export function mount(call, demo = false, decorate = () => {}) {
     }
   }
   function render(v) {
-    const { i, card: c, user, mode, e, version } = v
+    const { i, card: c, user, mode, version } = v
     const own = user === i.owner,
       pending = c?.state === 'Pending',
       failed = ['Sending', 'Failed'].includes(c?.state)
@@ -38,12 +38,33 @@ export function mount(call, demo = false, decorate = () => {}) {
     const warnings = v.checks.some((x) => x.status !== 'Supported')
     const contractMissing = !!v.contract && !v.contract.complete
     const needsAck = (warnings && mode[0] === 'Standard') || (contractMissing && !(mode[0] === 'Strict' && warnings))
-    const canReverify = c?.state === 'Transferred' && v.approvalStatus === 'Outdated' && (user === c.to || user === i.owner) && !v.external
+    const canReverify =
+      c?.state === 'Transferred' &&
+      v.approvalStatus === 'Outdated' &&
+      (user === c.to || user === i.owner) &&
+      !v.external
+    // After adopting observed values, check if any claim remains Missing/Unknown or if role contract is incomplete.
+    const reverifyUnresolved =
+      canReverify && v.checks.some((x) => ['Missing', 'Unknown'].includes(x.status))
+    const reverifyContractGap =
+      canReverify &&
+      !!v.contract &&
+      v.contract.items.some((item) => item.id !== 'claims' && item.status !== 'Supported')
+    const reverifyStrictBlocked = canReverify && mode[0] === 'Strict' && reverifyUnresolved
+    const reverifyNeedsAck =
+      canReverify && !reverifyStrictBlocked && (reverifyUnresolved || reverifyContractGap)
     const fields = i.lines.filter((l) => l.includes(':'))
     const example = fields[0] || 'Requirement: '
     const field = c?.field || example.split(':')[0].trim()
     const expected =
       c?.expected ?? (demo && i.key === 'PAY-142' ? '3' : example.slice(example.indexOf(':') + 1).trim())
+    const impactedRoles = new Set(v.impact?.affectedDownstreamRoles || [])
+    const completedRoleIdx = Math.max(
+      -1,
+      ...v.history.map((h) => roles.indexOf(h.role)),
+      c ? roles.indexOf(c.role) - 1 : -1,
+    )
+    const rovoPayload = buildAgentContext(v)
     root.innerHTML = `<header><strong><b>⇄</b> RelayProof</strong><button id="refresh">↻ Refresh</button></header>
   <div class="meta">${esc(i.key)} · ${esc(i.priority)} priority ${esc(i.status || '')}</div>
   <h1>${esc(i.title)}</h1>
@@ -52,7 +73,13 @@ export function mount(call, demo = false, decorate = () => {}) {
     .map(
       (r, idx) =>
         '<span class="stage ' +
-        (c?.role === r ? 'stage-active' : v.history.some((h) => h.role === r) ? 'stage-done' : '') +
+        (impactedRoles.has(r)
+          ? 'stage-impact'
+          : c?.role === r
+            ? 'stage-active'
+            : idx <= completedRoleIdx || v.history.some((h) => h.role === r)
+              ? 'stage-done'
+              : '') +
         '">' +
         esc(r) +
         '</span>' +
@@ -60,7 +87,7 @@ export function mount(call, demo = false, decorate = () => {}) {
     )
     .join('')}</div>
   <details><summary>Why this review policy?</summary><ul>${v.risk.matches.map((x) => '<li>' + esc(x.reason) + ' <small>(' + esc(x.id) + ')</small></li>').join('')}</ul><small>Policy version ${esc(v.risk.version)} · ${mode[0] === 'Strict' ? 'Every claim must be supported.' : mode[0] === 'Quick' ? 'Recipient review is not required. Evidence is still checked.' : 'Recipient review and explicit acknowledgement of unresolved evidence are required.'}</small></details>
-  <section class="relay"><div><small>Current owner</small><h3>${esc(i.name)}</h3></div><span>→</span><div><small>${pending ? 'Incoming · ' + esc(c.role) : 'Handoff'}</small><h3>${pending ? esc(c.recipient) : esc(c?.state || 'Ready to prepare')}</h3></div></section>
+  <section class="relay" aria-label="Ownership history"></section>
   ${
     v.notifications?.length
       ? '<div class="drift-alert" role="alert"><div class="row">' +
@@ -73,22 +100,61 @@ export function mount(call, demo = false, decorate = () => {}) {
       : ''
   }
   ${
-    v.history.length
-      ? '<div class="row trail">' +
-        v.history
-          .slice()
-          .reverse()
-          .map(
-            (h) =>
-              '<span class="pill Supported">' +
-              esc(h.sender) +
-              ' → ' +
-              esc(h.recipient) +
-              ' (' +
-              esc(h.role) +
-              ')</span>',
-          )
-          .join('') +
+    v.impact?.hasImpact
+      ? '<div class="impact-box" role="region" aria-label="Dependency-aware impact analysis"><div class="row">' +
+        tag('Outdated') +
+        '<strong>Dependency-Aware Impact Analysis</strong>' +
+        v.impact.changedFields.map((f) => '<span class="pill Stale">' + esc(f) + '</span>').join('') +
+        '</div><p>' +
+        esc(v.impact.summary) +
+        '</p>' +
+        (v.impact.affectedHandoffs.length
+          ? '<ul class="impact-list">' +
+            v.impact.affectedHandoffs
+              .map(
+                (h) =>
+                  '<li>' +
+                  tag(h.impactType === 'Direct' ? 'Conflicting' : 'Stale') +
+                  ' <strong>' +
+                  esc(h.role) +
+                  ' · ' +
+                  esc(h.recipient) +
+                  '</strong> <small>(' +
+                  esc(h.impactType) +
+                  ' — ' +
+                  esc(
+                    h.driftedFields.length
+                      ? h.driftedFields.join(', ') + ' drifted'
+                      : 'downstream of ' + (h.upstreamRoles || []).join(', '),
+                  ) +
+                  ' · Action: ' +
+                  esc(h.actionRequired) +
+                  ')</small>' +
+                  (h.receiptHash ? ' <code>' + esc(shortHash(h.receiptHash)) + '</code>' : '') +
+                  '</li>',
+              )
+              .join('') +
+            '</ul>'
+          : '') +
+        (v.impact.upcomingBlockedRoles.length
+          ? '<small><strong>Upcoming downstream stages at risk:</strong> ' +
+            esc(v.impact.upcomingBlockedRoles.join(' → ')) +
+            '</small>'
+          : '') +
+        (v.impact.linkedDependencies.length
+          ? '<div class="impact-links"><small><strong>Linked Jira dependencies:</strong> ' +
+            v.impact.linkedDependencies
+              .map(
+                (l) =>
+                  esc(l.key) +
+                  ' (' +
+                  esc(l.status || 'Unknown') +
+                  (l.drifted ? ' · Drifted' : l.referencedByClaim ? ' · Verified claim' : '') +
+                  ')',
+              )
+              .join(' · ') +
+            '</small></div>'
+          : '') +
         '</div>'
       : ''
   }
@@ -110,13 +176,20 @@ export function mount(call, demo = false, decorate = () => {}) {
         '</strong></div></div>'
       : ''
   }
-  <p>${esc(v.brief)}</p>
+  <p class="brief">${esc(v.brief)}</p>
+  <h2>Evidence checks <small> · ${v.checks.filter((x) => x.status === 'Supported').length} of ${v.checks.length} supported</small></h2>
   ${
     v.contract
       ? '<div class="contract-box"><div class="row"><strong>' +
         esc(v.contract.role) +
         ' evidence contract</strong>' +
-        tag(v.contract.complete ? 'Supported' : 'Missing') +
+        tag(
+          v.contract.complete
+            ? 'Supported'
+            : v.contract.items.some((item) => item.status === 'Conflicting')
+              ? 'Conflicting'
+              : 'Missing',
+        ) +
         '<small>' +
         esc(v.contract.satisfiedCount) +
         ' of ' +
@@ -204,7 +277,16 @@ export function mount(call, demo = false, decorate = () => {}) {
     canReverify
       ? '<div class="reverify-box"><div class="row"><strong>Re-verification workflow</strong>' +
         tag('Outdated') +
-        '</div><p>Update the verified baseline to match the current Jira context while preserving your original approval receipt in the audit trail.</p><div class="row"><input id="reverify-note" aria-label="Re-verification note" placeholder="Re-verification note (e.g. Retested 7 retries & idempotency)"><button id="reverify-btn" class="primary">Re-verify against current context</button></div></div>'
+        '</div><p>Update the verified baseline to match the current Jira context while preserving your original approval receipt in the audit trail.</p>' +
+        (reverifyNeedsAck
+          ? '<label class="ack"><input type="checkbox" id="ack-reverify">I acknowledge unresolved evidence or missing role contract items for re-verification. My acknowledgement does not verify missing claims.</label>'
+          : '') +
+        (reverifyStrictBlocked
+          ? '<aside>Strict policy requires all claims to have valid current Jira evidence before re-verifying.</aside>'
+          : '') +
+        '<div class="row"><input id="reverify-note" aria-label="Re-verification note" placeholder="Re-verification note (e.g. Retested 7 retries)"><button id="reverify-btn" class="primary"' +
+        (reverifyStrictBlocked || reverifyNeedsAck ? ' disabled' : '') +
+        '>Re-verify against current context</button></div></div>'
       : ''
   }
   ${v.policyChanged ? '<aside>The policy rules or their matched reasons changed. Prepare a new revision.</aside>' : ''}
@@ -219,6 +301,7 @@ export function mount(call, demo = false, decorate = () => {}) {
   <details ${!c ? 'open' : ''}><summary>Issue description</summary><p>${esc(i.lines.join('\n') || 'No text found')}</p></details>
   ${i.comments?.length ? '<details><summary>Recent visible discussion (' + i.comments.length + ')</summary>' + i.comments.map((x) => '<p><strong>' + esc(x.author) + ' · #' + esc(x.id) + '</strong><br>' + esc(x.text) + '</p>').join('') + '</details>' : ''}
   ${i.links?.length ? '<details><summary>Linked work (' + i.links.length + ')</summary>' + i.links.map((x) => '<p>' + esc(x.key) + ' · ' + esc(x.title) + ' · ' + esc(x.status) + '</p>').join('') + '</details>' : ''}
+  <details class="rovo-preview"><summary>Rovo agent context · Read-only preview</summary><div class="row"><span class="pill Advisory">Read-Only · Zero Write Access</span><small>Exact payload returned by <code>handoff-context</code></small></div><pre class="rovo-json">${esc(JSON.stringify(rovoPayload, null, 2))}</pre></details>
   ${
     own && !failed
       ? `<section><h2>${pending ? 'Revise handoff' : 'Prepare handoff'}</h2>
@@ -238,19 +321,26 @@ export function mount(call, demo = false, decorate = () => {}) {
         ? '<aside>The current Jira assignee can prepare a handoff.</aside>'
         : ''
   }
-  ${demo && pending ? '<aside>Switch “Act as” to ' + esc(c.recipient) + ' to review this handoff.</aside>' : ''}
+  ${demo && pending && !review ? '<aside>Switch “Act as” to ' + esc(c.recipient) + ' to review this handoff.</aside>' : ''}
   <h2>Transfer history · ${v.history.length}</h2>
+  <div id="chain-result" class="chain-result" aria-live="polite"></div>
   ${
     v.history
       .map(
         (h) =>
-          `<details><summary>${esc(h.sender)} → ${esc(h.recipient)} · ${esc(h.role)}${h.review === 'Re-verified' ? ' · Re-verified' : ''}</summary><p>${esc(new Date(h.confirmed).toLocaleString())} · ${esc(h.mode)} · ${esc(h.review)}${h.contract ? ' · Contract ' + esc(h.contract.satisfiedCount) + '/' + esc(h.contract.totalCount) : ''}</p><small>${esc(h.confirmation)} · Revision ${esc(h.revision || '—')} · ${esc(h.operationId || h.id)}</small>${h.receiptHash ? '<div class="receipt-hashes"><small>Receipt SHA-256: <code>' + esc(shortHash(h.receiptHash)) + '</code>' + (h.prevReceiptHash ? ' · Prev: <code>' + esc(shortHash(h.prevReceiptHash)) + '</code>' : ' · Genesis') + (h.contextHash ? ' · Context: <code>' + esc(shortHash(h.contextHash)) + '</code>' : '') + '</small></div>' : ''}${h.policyChangedAtConfirmation ? '<aside>Review policy changed during assignment.</aside>' : ''}${[h, ...(h.additional || [])].map((x) => '<div class="evidence">' + tag(x.snapshot.status) + ' ' + esc(x.field) + ' = ' + esc(x.expected) + ' | Observed ' + esc(x.snapshot.value || 'Unavailable') + (x.snapshot.hash ? ' <code>' + esc(shortHash(x.snapshot.hash)) + '</code>' : '') + '</div>').join('')}${h.driftAtConfirmation ? '<aside>Evidence changed during assignment. Review the current claims.</aside>' : ''}${h.verificationHistory?.length ? '<div class="verify-log"><small><strong>Verification history:</strong> ' + h.verificationHistory.map((vh) => esc(vh.type) + ' by ' + esc(vh.actor) + ' (' + esc(vh.verdict) + ')').join(' · ') + '</small></div>' : ''}<p>${esc(h.notes)}${[
+          `<details><summary>${esc(h.sender)} → ${esc(h.recipient)} · ${esc(h.role)}${h.review === 'Re-verified' ? ' · Re-verified' : ''}</summary><p>${esc(new Date(h.confirmed).toLocaleString())} · ${esc(h.mode)} · ${esc(h.review)}${h.contract ? ' · Contract ' + esc(h.contract.satisfiedCount) + '/' + esc(h.contract.totalCount) : ''}</p><small>${esc(demo ? h.confirmation?.replace('Jira', 'Sample') : h.confirmation)} · Revision ${esc(h.revision || '—')} · Receipt ${esc(h.id)}</small>${h.receiptHash ? '<div class="receipt-hashes"><small>Receipt SHA-256: <code>' + esc(shortHash(h.receiptHash)) + '</code>' + (h.prevReceiptHash ? ' · Prev: <code>' + esc(shortHash(h.prevReceiptHash)) + '</code>' : ' · Genesis') + (h.contextHash ? ' · Context: <code>' + esc(shortHash(h.contextHash)) + '</code>' : '') + '</small></div>' : ''}${h.policyChangedAtConfirmation ? '<aside>Review policy changed during assignment.</aside>' : ''}${[h, ...(h.additional || [])].map((x) => '<div class="evidence">' + tag(x.snapshot.status) + ' ' + esc(x.field) + ' = ' + esc(x.expected) + ' | Observed ' + esc(x.snapshot.value || 'Unavailable') + (x.snapshot.hash ? ' <code>' + esc(shortHash(x.snapshot.hash)) + '</code>' : '') + '</div>').join('')}${h.driftAtConfirmation ? '<aside>Evidence changed during assignment. Review the current claims.</aside>' : ''}${h.verificationHistory?.length ? '<div class="verify-log"><small><strong>Verification history:</strong> ' + h.verificationHistory.map((vh) => esc(vh.type) + ' by ' + esc(vh.actorName || vh.actor) + ' (' + esc(vh.verdict) + ')').join(' · ') + '</small></div>' : ''}<p>${esc(h.notes)}${[
             'edgeCases',
             'decisions',
             'blockers',
           ]
             .filter((k) => h.handoff?.[k])
-            .map((k) => '\n' + esc(k) + ': ' + esc(h.handoff[k]))
+            .map(
+              (k) =>
+                '\n' +
+                { edgeCases: 'Edge cases', decisions: 'Decisions', blockers: 'Blockers' }[k] +
+                ': ' +
+                esc(h.handoff[k]),
+            )
             .join('')}${h.reverificationNote ? '\nRe-verification: ' + esc(h.reverificationNote) : ''}</p></details>`,
       )
       .join('') || '<small>Confirmed transfers will appear here.</small>'
@@ -258,6 +348,116 @@ export function mount(call, demo = false, decorate = () => {}) {
   <details><summary>Recent activity · ${v.events.length}</summary>${v.events.map((x) => '<p><strong>' + esc(x.type) + '</strong> · ' + esc(x.actor) + '<br><small>' + esc(x.at) + ' · ' + esc(x.state) + '</small>' + (x.reason ? '<br>' + esc(x.reason) : '') + '</p>').join('') || '<p>No activity recorded yet.</p>'}</details>
   ${v.revisions.length ? '<details><summary>Previous preparations · ' + v.revisions.length + '</summary>' + v.revisions.map((x) => '<p><strong>' + esc(x.sender) + ' → ' + esc(x.recipient) + '</strong> · ' + esc(x.state) + '<br>' + esc(x.notes) + '<br>' + esc([x, ...(x.additional || [])].map((q) => q.field + ' = ' + q.expected).join(' | ')) + (x.reason ? '<br>Return reason: ' + esc(x.reason) : '') + '</p>').join('') + '</details>' : ''}
   ${Object.values(v.pruned).some(Boolean) ? '<small>Older records removed by retention limits: ' + esc(JSON.stringify(v.pruned)) + '. This is a recent activity log, not a permanent audit archive.</small>' : ''}`
+
+    // Populate shared ownership timeline (escaped, external-owner safe, deduplicated on in-place re-verify)
+    const relay = root.querySelector('.relay')
+    const steps = []
+    for (const h of [...v.history].reverse()) {
+      if (h.review === 'Re-verified' || h.supersedesReceiptId) {
+        if (steps.length && steps.at(-1).id === h.to) steps[steps.length - 1].role = h.role
+        continue
+      }
+      if (!steps.length || steps.at(-1).id !== h.from)
+        steps.push({
+          id: h.from,
+          name: h.sender,
+          role: demo && !steps.length && h.from === 'asha' ? 'Developer' : 'Contributor',
+        })
+      if (steps.at(-1).id !== h.to) steps.push({ id: h.to, name: h.recipient, role: h.role })
+      else steps[steps.length - 1].role = h.role
+    }
+    if (!steps.length || steps.at(-1).id !== i.owner)
+      steps.push({
+        id: i.owner,
+        name: i.name || 'Unassigned',
+        role: demo && i.owner === 'asha' ? 'Developer' : 'Jira',
+      })
+    const current = steps.length - 1
+    steps[current].name = i.name || 'Unassigned'
+    if (pending && !v.external) steps.push({ id: c.to, name: c.recipient, role: c.role })
+    steps.forEach(({ name, role }, n) => {
+      const part = document.createElement('div')
+      part.className = n === current ? 'active' : n > current ? 'future' : 'past'
+      const initials = (name || '?')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((x) => x[0])
+        .join('')
+      part.innerHTML =
+        '<i aria-hidden="true">' +
+        esc(initials) +
+        '</i><div><small>' +
+        esc(role) +
+        ' · ' +
+        (n === current ? 'Owner' : n > current ? 'Proposed' : 'Done') +
+        '</small><h3>' +
+        esc(name) +
+        '</h3></div>'
+      if (n) relay.append('→')
+      relay.append(part)
+    })
+
+    // Shared Audit Chain Verification & Cryptographic Receipt Export buttons
+    const historyTitle = [...root.querySelectorAll('h2')].find((x) =>
+      x.textContent.startsWith('Transfer history'),
+    )
+    if (v.history.length && historyTitle) {
+      const verifyBtn = document.createElement('button')
+      verifyBtn.id = 'verify-chain-btn'
+      verifyBtn.textContent = 'Verify audit chain ✓'
+      verifyBtn.onclick = () => {
+        const res = verifyReceiptChain(v.history, i, v.pruned?.history || 0)
+        const box = el('chain-result')
+        if (!box) return
+        box.className = 'chain-result ' + (res.valid ? 'chain-ok' : 'chain-fail')
+        box.innerHTML =
+          (res.valid
+            ? tag('Valid') +
+              ' <strong>SHA-256 audit chain verified</strong> · ' +
+              esc(res.count) +
+              ' receipt(s) intact' +
+              (res.truncated ? ' (' + esc(res.prunedCount) + ' older pruned by retention)' : ' from genesis') +
+              '. Latest hash: <code>' +
+              esc(shortHash(res.entries[0]?.receiptHash)) +
+              '</code>'
+            : tag('Outdated') +
+              ' <strong>Audit chain integrity mismatch detected</strong> · One or more receipt hashes failed verification.')
+      }
+      const download = document.createElement('button')
+      download.id = 'export-receipts-btn'
+      download.textContent = 'Export receipts ↓'
+      download.onclick = () => {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(
+          new Blob(
+            [
+              JSON.stringify(
+                {
+                  sample: demo,
+                  platform: 'RelayProof',
+                  issue: i.key,
+                  verification: v.verification,
+                  receiptChain: v.receiptChain,
+                  impact: v.impact,
+                  receipts: v.history,
+                },
+                null,
+                2,
+              ),
+            ],
+            {
+              type: 'application/json',
+            },
+          ),
+        )
+        a.download = i.key + '-receipts.json'
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+      }
+      historyTitle.append(verifyBtn, download)
+    }
+
     decorate(v, root, run)
     el('refresh').onclick = () => run()
     for (const action of ['accept', 'reconcile'])
@@ -270,6 +470,10 @@ export function mount(call, demo = false, decorate = () => {}) {
             acknowledgeWarnings: el('ack-warnings')?.checked === true,
             acknowledgeContract: el('ack-warnings')?.checked === true,
           })
+    if (el('ack-reverify'))
+      el('ack-reverify').onchange = () => {
+        el('reverify-btn').disabled = reverifyStrictBlocked || !el('ack-reverify').checked
+      }
     if (el('reverify-btn'))
       el('reverify-btn').onclick = () =>
         run({
@@ -277,8 +481,8 @@ export function mount(call, demo = false, decorate = () => {}) {
           version,
           adoptObserved: true,
           note: el('reverify-note')?.value || '',
-          acknowledgeWarnings: true,
-          acknowledgeContract: true,
+          acknowledgeWarnings: reverifyNeedsAck ? el('ack-reverify')?.checked === true : false,
+          acknowledgeContract: reverifyNeedsAck ? el('ack-reverify')?.checked === true : false,
         })
     if (el('ack-warnings'))
       el('ack-warnings').onchange = () => {

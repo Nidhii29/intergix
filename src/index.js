@@ -1,7 +1,7 @@
 import Resolver from '@forge/resolver'
 import api, { route } from '@forge/api'
 import { kvs } from '@forge/kvs'
-import { execute } from './core.js'
+import { buildAgentContext, execute } from './core.js'
 import { issueView } from './jira-client.js'
 async function jira(url, options) {
   const r = await api.asUser().requestJira(url, options)
@@ -63,33 +63,5 @@ export async function contextForAgent(payload) {
   const key = String(payload.issueKey || '').trim()
   const { id } = await jira(route`/rest/api/3/issue/${key}?fields=summary`)
   const v = await execute(adapter(id), null, { action: 'load' })
-  return {
-    issue: v.i.key,
-    policy: v.risk,
-    approvalStatus: v.approvalStatus,
-    verification: v.verification,
-    contract: v.contract,
-    drift: v.drift,
-    notifications: v.notifications,
-    advisoryContradictions: v.advisoryContradictions,
-    advisoryNotice: 'Rovo context extraction is advisory only. Deterministic hash and Jira checks are authoritative.',
-    external: v.external,
-    state: v.card?.state,
-    recipient: v.card?.recipient,
-    owner: v.i.name,
-    brief: v.brief,
-    evidence: v.checks,
-    changed: v.stale,
-    review: v.card?.review,
-    visibleDiscussion: v.i.comments,
-    linkedIssues: v.i.links,
-    history: v.history.map((h) => ({
-      sender: h.sender,
-      recipient: h.recipient,
-      role: h.role,
-      confirmed: h.confirmed,
-      review: h.review,
-      receiptHash: h.receiptHash || '',
-    })),
-  }
+  return buildAgentContext(v)
 }

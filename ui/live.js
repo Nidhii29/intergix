@@ -4,7 +4,7 @@ let actor = ''
 async function request(p) {
   const r = await fetch('/api', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Integrix-Session': session },
+    headers: { 'Content-Type': 'application/json', 'X-RelayProof-Session': session },
     body: JSON.stringify({ ...p, actor }),
   })
   const result = await r.json()

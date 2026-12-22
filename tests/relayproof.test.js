@@ -6,6 +6,7 @@ import {
   verifyReceiptChain,
   extractAdvisoryContradictions,
   previewContract,
+  buildAgentContext,
 } from '../src/core.js'
 import { rolePipeline, roleContracts, evaluateRoleContract } from '../src/policy.js'
 
@@ -193,4 +194,113 @@ test('evaluateRoleContract handles Release role blockers and decisions', () => {
   assert.equal(result.complete, true)
   assert.equal(result.stage, 5)
   assert.equal(result.nextRole, null)
+})
+
+test('pruned receipt history remains valid when anchored and still detects tampering', async () => {
+  const { issue, run } = makeHarness('Lowest')
+  issue.labels = ['routine']
+  // Perform 14 quick transfers (exceeding the 12-receipt retention limit)
+  for (let i = 0; i < 14; i++) {
+    const from = issue.owner
+    const to = from === 'ravi' ? 'maya' : 'ravi'
+    await run(from, 'send', {
+      role: 'QA',
+      to,
+      field: 'Retry limit',
+      expected: '5',
+      notes: `Transfer #${i + 1}`,
+    })
+  }
+  const latest = await run(issue.owner, 'load')
+  assert.equal(latest.history.length, 12)
+  assert.equal(latest.pruned.history, 2)
+  assert.equal(latest.receiptChain.valid, true)
+  assert.equal(latest.receiptChain.truncated, true)
+  assert.equal(latest.receiptChain.prunedCount, 2)
+  assert.equal(latest.verification.verdict, 'Verified')
+
+  // Tampering a middle retained receipt still fails verification
+  const tampered = structuredClone(latest.history)
+  tampered[3].snapshot.hash = sha256('corrupted')
+  assert.equal(verifyReceiptChain(tampered, issue, latest.pruned.history).valid, false)
+})
+
+test('dependency-aware impact analysis identifies direct and downstream affected handoffs and linked issues', async () => {
+  const { issue, run } = makeHarness('Highest')
+  issue.links = [{ key: 'PAY-137', title: 'Payment idempotency', status: 'Done' }]
+
+  // Reviewer verifies Retry limit + Linked PAY-137 status
+  await run('ravi', 'send', {
+    role: 'Reviewer',
+    to: 'asha',
+    field: 'Retry limit',
+    expected: '5',
+    additional: 'Linked PAY-137 status: Done',
+    notes: 'Review retry logic',
+    decisions: 'Idempotency key reused',
+  })
+  await run('asha', 'accept', { enforceContract: true })
+
+  // QA verifies Timeout only (does not directly re-assert Retry limit)
+  await run('asha', 'send', {
+    role: 'QA',
+    to: 'maya',
+    field: 'Timeout',
+    expected: '30 seconds',
+    notes: 'QA timeout verification',
+    edgeCases: 'Final retry timeout',
+    decisions: 'Idempotency key reused',
+  })
+  await run('maya', 'accept', { enforceContract: true })
+
+  // Requirement changes: Retry limit 5 -> 7 and linked issue changes Done -> In Progress
+  issue.lines = ['Retry limit: 7', 'Timeout: 30 seconds']
+  issue.links = [{ key: 'PAY-137', title: 'Payment idempotency', status: 'In Progress' }]
+
+  const impacted = await run('maya', 'load')
+  assert.equal(impacted.impact.hasImpact, true)
+  assert.deepEqual(impacted.impact.changedFields.sort(), ['Linked PAY-137 status', 'Retry limit'])
+  assert.equal(impacted.impact.affectedHandoffs.length, 2)
+  const reviewerImpact = impacted.impact.affectedHandoffs.find((x) => x.role === 'Reviewer')
+  const qaImpact = impacted.impact.affectedHandoffs.find((x) => x.role === 'QA')
+  assert.equal(reviewerImpact.impactType, 'Direct')
+  assert.equal(qaImpact.impactType, 'Downstream')
+  assert.deepEqual(qaImpact.upstreamRoles, ['Reviewer'])
+  assert.deepEqual(impacted.impact.upcomingBlockedRoles, ['Security', 'Release'])
+  assert.equal(impacted.impact.linkedDependencies[0].key, 'PAY-137')
+  assert.equal(impacted.impact.linkedDependencies[0].drifted, true)
+
+  // Rovo read-only context exposes impact analysis deterministically
+  const agentCtx = buildAgentContext(impacted)
+  assert.equal(agentCtx.impact.hasImpact, true)
+  assert.equal(agentCtx.impact.affectedHandoffs.length, 2)
+  assert.match(agentCtx.advisoryNotice, /advisory only/i)
+})
+
+test('standard-mode reverify requires explicit acknowledgement when evidence or contract is incomplete', async () => {
+  const { issue, run } = makeHarness('Medium')
+  await run('ravi', 'send', {
+    role: 'QA',
+    to: 'maya',
+    field: 'Retry limit',
+    expected: '5',
+    notes: 'Check retries',
+    edgeCases: 'Boundary test',
+    // decisions intentionally omitted so QA contract is incomplete
+  })
+  await run('maya', 'accept', { enforceContract: true, acknowledgeContract: true })
+
+  // Remove the Retry limit line so observed becomes Missing
+  issue.lines = ['Timeout: 30 seconds']
+  await assert.rejects(
+    run('maya', 'reverify', { adoptObserved: true, note: 'Checked' }),
+    /Acknowledge unresolved evidence or contract gaps/,
+  )
+  const ok = await run('maya', 'reverify', {
+    adoptObserved: true,
+    note: 'Acknowledged missing line',
+    acknowledgeWarnings: true,
+    acknowledgeContract: true,
+  })
+  assert.equal(ok.approvalStatus, 'Re-verified')
 })

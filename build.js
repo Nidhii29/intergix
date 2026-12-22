@@ -10,7 +10,7 @@ const code = ['src/policy.js', 'src/core.js', 'ui/panel.js', 'ui/demo.js']
   .replace(/^export /gm, '')
   .replace(/^import .*$/gm, '')
 write(
-  'Integrix.html',
+  'RelayProof.html',
   html
     .replace('<link rel="stylesheet" href="style.css">', () => '<style>' + file('ui/style.css') + '</style>')
     .replace('<script src="app.js"></script>', () => '<script>' + code + '</script>'),

@@ -84,19 +84,36 @@ export function contextDigest(i) {
   )
 }
 export function receiptDigest(c, prevHash = '') {
+  const snaps = snapshots(c)
   return sha256(
     JSON.stringify({
       id: c.id,
       revision: c.revision || 0,
       from: c.from,
+      sender: c.sender || '',
       to: c.to,
+      recipient: c.recipient || '',
       role: c.role,
       created: c.created,
       confirmed: c.confirmed || '',
+      confirmedOwner: c.confirmedOwner || '',
+      review: c.review || '',
+      reviewedBy: c.reviewedBy || '',
       reverifiedAt: c.reverifiedAt || '',
+      reverifiedBy: c.reverifiedBy || '',
+      reverificationNote: c.reverificationNote || '',
+      supersedesReceiptId: c.supersedesReceiptId || '',
+      notes: c.notes || '',
+      handoff: c.handoff || null,
+      acknowledgedWarnings: !!c.acknowledgedWarnings,
+      acknowledgedContractGaps: !!c.acknowledgedContractGaps,
       policy: c.policy?.fingerprint || c.mode,
       contextHash: c.contextHash || '',
-      claims: snapshots(c).map((s) => s.hash || s.fingerprint),
+      claims: claims(c).map((x, idx) => ({
+        field: x.field,
+        expected: x.expected,
+        hash: snaps[idx]?.hash || snaps[idx]?.fingerprint || '',
+      })),
       prevReceiptHash: prevHash,
     }),
   )
@@ -114,14 +131,16 @@ export function extractAdvisoryContradictions(i, claimChecks) {
         .filter((t) => t.length >= 4)
         .map((t) => (t.endsWith('y') ? t.slice(0, -1) : t))
       if (!tokens.length || !tokens.some((t) => lower.includes(t))) continue
+      const observedNum = item.value ? /\d+/.exec(item.value)?.[0] : null
       const expectedNum = /\d+/.exec(item.expected)?.[0]
-      if (!expectedNum) continue
+      const targetNum = observedNum || expectedNum
+      if (!targetNum) continue
       const mentioned = new Set()
       for (const m of lower.matchAll(/\b(\d+)\b/g)) mentioned.add(m[1])
       for (const [word, digit] of Object.entries(NUM_WORDS))
         if (new RegExp('\\b' + word + '\\b').test(lower)) mentioned.add(digit)
       for (const num of mentioned) {
-        if (num !== expectedNum && (!item.value || num !== /\d+/.exec(item.value)?.[0])) {
+        if (num !== targetNum) {
           findings.push({
             commentId: comment.id,
             author: comment.author,
@@ -131,7 +150,9 @@ export function extractAdvisoryContradictions(i, claimChecks) {
             observedValue: item.value || 'Unavailable',
             advisoryOnly: true,
             authoritative: false,
-            summary: `Comment #${comment.id} (${comment.author}) mentions "${num}" for ${item.field}, which differs from verified evidence (${item.value || item.expected}).`,
+            summary: `Comment #${comment.id} (${comment.author}) mentions "${num}" for ${item.field}, which differs from ${
+              item.status === 'Supported' ? 'verified evidence' : 'current Jira value'
+            } (${item.value || item.expected}).`,
           })
         }
       }
@@ -139,15 +160,23 @@ export function extractAdvisoryContradictions(i, claimChecks) {
   }
   return findings
 }
-export function verifyReceiptChain(history = [], currentIssue = null) {
+export function verifyReceiptChain(history = [], currentIssue = null, prunedHistory = 0) {
   // history is newest-first; validate oldest-to-newest chain links.
   const ordered = history.slice().reverse()
   let prevHash = ''
-  const entries = ordered.map((h) => {
-    const expectedHash = h.receiptHash ? receiptDigest(h, h.prevReceiptHash || '') : ''
-    const hashMatch = !h.receiptHash || expectedHash === h.receiptHash
-    const chainValid = !h.prevReceiptHash || h.prevReceiptHash === prevHash
-    if (h.receiptHash) prevHash = h.receiptHash
+  const entries = ordered.map((h, idx) => {
+    const hasHash = typeof h.receiptHash === 'string' && h.receiptHash.length === 64
+    const expectedHash = hasHash ? receiptDigest(h, h.prevReceiptHash || '') : ''
+    const hashMatch = hasHash && expectedHash === h.receiptHash
+    const isTruncatedAnchor = idx === 0 && prunedHistory > 0
+    const chainValid = !hasHash
+      ? false
+      : isTruncatedAnchor
+        ? true
+        : idx === 0
+          ? !h.prevReceiptHash || h.prevReceiptHash === prevHash
+          : h.prevReceiptHash === prevHash
+    if (hasHash) prevHash = h.receiptHash
     const currentCtx = currentIssue ? contextDigest(currentIssue) : null
     const contextMatch = !currentCtx || !h.contextHash || h.contextHash === currentCtx
     const permissionValid = !currentIssue || !h.confirmedOwner || currentIssue.owner === h.confirmedOwner
@@ -166,7 +195,180 @@ export function verifyReceiptChain(history = [], currentIssue = null) {
   return {
     valid: entries.every((x) => x.hashMatch && x.chainValid),
     count: entries.length,
+    truncated: prunedHistory > 0,
+    prunedCount: prunedHistory,
     entries: entries.reverse(),
+  }
+}
+export function analyzeImpact(i, s) {
+  const history = s.history || []
+  const c = s.card
+  const supersededIds = new Set(history.map((h) => h.supersedesReceiptId).filter(Boolean))
+  const activeReceipts = history.filter((h) => !supersededIds.has(h.id)).slice().reverse()
+  const changedFieldsSet = new Set()
+  const directByReceipt = new Map()
+  let minImpactedStage = Infinity
+  const directRoles = []
+
+  for (const h of activeReceipts) {
+    const hDrift = claimDrift(i, h)
+    const driftedFields = hDrift.filter((x) => x.changed).map((x) => x.field)
+    if (driftedFields.length) {
+      driftedFields.forEach((f) => changedFieldsSet.add(f))
+      directByReceipt.set(h.id, driftedFields)
+      const stage = roleContracts[h.role]?.stage || 0
+      if (stage && stage < minImpactedStage) minImpactedStage = stage
+      if (!directRoles.includes(h.role)) directRoles.push(h.role)
+    }
+  }
+  if (c && c.state !== 'Transferred') {
+    const cDrift = claimDrift(i, c).filter((x) => x.changed)
+    if (cDrift.length) {
+      cDrift.forEach((x) => changedFieldsSet.add(x.field))
+      const stage = roleContracts[c.role]?.stage || 0
+      if (stage && stage < minImpactedStage) minImpactedStage = stage
+    }
+  }
+
+  const currentCtx = contextDigest(i)
+  const rawAffected = []
+  const historicalUpstreamBaselines = []
+  let maxCompletedStage = 0
+  let latestVerifiedCurrentCtx = false
+  for (const h of activeReceipts) {
+    const stage = roleContracts[h.role]?.stage || 0
+    if (stage > maxCompletedStage) maxCompletedStage = stage
+    const verifiedCurrent = !!h.contextHash && h.contextHash === currentCtx
+    if (stage === maxCompletedStage) latestVerifiedCurrentCtx = verifiedCurrent
+    const driftedFields = directByReceipt.get(h.id) || []
+    if (driftedFields.length) {
+      rawAffected.push({
+        receiptId: h.id,
+        role: h.role,
+        recipient: h.recipient,
+        to: h.to,
+        sender: h.sender,
+        stage,
+        impactType: 'Direct',
+        driftedFields,
+        receiptHash: h.receiptHash || '',
+        actionRequired: h.to === i.owner ? 'Re-verify' : 'Notify upstream owner',
+      })
+    } else if (stage > minImpactedStage && !verifiedCurrent) {
+      rawAffected.push({
+        receiptId: h.id,
+        role: h.role,
+        recipient: h.recipient,
+        to: h.to,
+        sender: h.sender,
+        stage,
+        impactType: 'Downstream',
+        driftedFields: [],
+        upstreamRoles: directRoles.filter((r) => (roleContracts[r]?.stage || 0) < stage),
+        receiptHash: h.receiptHash || '',
+        actionRequired: h.to === i.owner ? 'Re-verify' : 'Review downstream impact',
+      })
+    }
+  }
+
+  // Once the latest active stage has verified the current Jira context, earlier upstream receipts
+  // become historical baselines rather than active blocking drift.
+  const affectedHandoffs = []
+  for (const item of rawAffected) {
+    if (latestVerifiedCurrentCtx && item.stage < maxCompletedStage) {
+      historicalUpstreamBaselines.push({
+        ...item,
+        actionRequired: 'Historical baseline (downstream stage verified current context)',
+      })
+    } else {
+      affectedHandoffs.push(item)
+    }
+  }
+
+  const hasImpact = affectedHandoffs.length > 0 || (changedFieldsSet.size > 0 && !latestVerifiedCurrentCtx)
+  const upcomingBlockedRoles =
+    hasImpact && !latestVerifiedCurrentCtx
+      ? rolePipeline.filter(
+          (r) =>
+            (roleContracts[r]?.stage || 0) >
+              Math.max(maxCompletedStage, minImpactedStage === Infinity ? 0 : minImpactedStage - 1) &&
+            !affectedHandoffs.some((h) => h.role === r),
+        )
+      : []
+  const affectedDownstreamRoles = hasImpact
+    ? rolePipeline.filter(
+        (r) =>
+          affectedHandoffs.some((h) => h.role === r) || upcomingBlockedRoles.includes(r),
+      )
+    : []
+
+  const allClaimFields = new Set([
+    ...(c ? claims(c).map((x) => x.field) : []),
+    ...activeReceipts.flatMap((h) => claims(h).map((x) => x.field)),
+  ])
+  const linkedDependencies = (i.links || []).map((link) => {
+    const expectedClaim = `Linked ${link.key} status`
+    const referenced = allClaimFields.has(expectedClaim)
+    return {
+      key: link.key,
+      title: link.title || '',
+      status: link.status || '',
+      referencedByClaim: referenced,
+      drifted: changedFieldsSet.has(expectedClaim),
+    }
+  })
+
+  const changedFields = hasImpact ? [...changedFieldsSet] : []
+  const summary = !hasImpact
+    ? historicalUpstreamBaselines.length
+      ? `Current context verified by active stage; ${historicalUpstreamBaselines.length} earlier upstream receipt(s) remain preserved as historical baselines.`
+      : 'No downstream handoffs impacted.'
+    : `${changedFields.join(', ')} changed: ${affectedHandoffs.length} confirmed handoff(s) affected (${
+        affectedHandoffs.map((x) => `${x.role} · ${x.recipient} [${x.impactType}]`).join(', ') || 'pending review'
+      })${upcomingBlockedRoles.length ? `; upcoming downstream stages at risk: ${upcomingBlockedRoles.join(', ')}` : ''}.`
+
+  return {
+    hasImpact,
+    changedFields,
+    affectedHandoffs,
+    historicalUpstreamBaselines,
+    affectedDownstreamRoles,
+    upcomingBlockedRoles,
+    linkedDependencies,
+    summary,
+  }
+}
+export function buildAgentContext(v) {
+  return {
+    issue: v.i.key,
+    policy: v.risk,
+    approvalStatus: v.approvalStatus,
+    verification: v.verification,
+    contract: v.contract,
+    drift: v.drift,
+    impact: v.impact,
+    notifications: v.notifications,
+    advisoryContradictions: v.advisoryContradictions,
+    advisoryNotice: 'Rovo context extraction is advisory only. Deterministic hash and Jira checks are authoritative.',
+    external: v.external,
+    state: v.card?.state,
+    recipient: v.card?.recipient,
+    owner: v.i.name,
+    brief: v.brief,
+    evidence: v.checks,
+    changed: v.stale,
+    review: v.card?.review,
+    visibleDiscussion: v.i.comments,
+    linkedIssues: v.i.links,
+    history: v.history.map((h) => ({
+      sender: h.sender,
+      recipient: h.recipient,
+      role: h.role,
+      confirmed: h.confirmed,
+      review: h.review,
+      receiptHash: h.receiptHash || '',
+      prevReceiptHash: h.prevReceiptHash || '',
+    })),
   }
 }
 function guard(ok, msg) {
@@ -261,7 +463,10 @@ function checks(i, c) {
     const result = check(i, x)
     const reason = {
       Supported: 'The observed value matches the claim.',
-      Conflicting: 'The values differ. Correct the claim or update the requirement before review.',
+      Conflicting:
+        c.state === 'Transferred'
+          ? 'The current Jira value differs from the accepted baseline. Re-verify or prepare a new revision.'
+          : 'The values differ. Correct the claim or update the requirement before review.',
       Missing: 'Add the missing field to the description or remove this claim.',
       Unknown: 'Check access and resolve duplicate or unavailable evidence.',
     }[result.status]
@@ -326,18 +531,26 @@ function view(i, s) {
   const external = !!c && i.owner !== (c.state === 'Transferred' ? c.to : c.from)
   const contract = c ? evaluateRoleContract(c.role, c, currentChecks) : null
   const currentContextHash = contextDigest(i)
-  const chain = verifyReceiptChain(s.history || [], i)
+  const chain = verifyReceiptChain(s.history || [], i, s.pruned?.history || 0)
+  const impact = analyzeImpact(i, s)
+  const downstreamImpacted =
+    !!c && c.state === 'Transferred' && impact.affectedHandoffs.some((h) => h.receiptId === c.id)
+  const needsReverify = stale || downstreamImpacted
   const approvalStatus = !c
     ? 'None'
     : c.state === 'Transferred'
-      ? stale
-        ? 'Outdated'
-        : c.reverifiedAt
-          ? 'Re-verified'
-          : 'Valid'
+      ? external
+        ? 'Ownership Changed'
+        : needsReverify
+          ? 'Outdated'
+          : c.reverifiedAt
+            ? 'Re-verified'
+            : 'Valid'
       : c.state
+  const changedFieldList = drift.filter((x) => x.changed).map((x) => x.field)
+  const notifyFields = changedFieldList.length ? changedFieldList : impact.changedFields
   const notifications =
-    c && c.state === 'Transferred' && stale
+    c && c.state === 'Transferred' && !external && needsReverify
       ? [
           {
             to: c.to,
@@ -345,11 +558,8 @@ function view(i, s) {
             role: c.role,
             severity: 'high',
             title: `${c.role} approval outdated`,
-            message: `${drift
-              .filter((x) => x.changed)
-              .map((x) => x.field)
-              .join(', ') || 'Policy'} changed after ${c.recipient} accepted. Notify ${c.role} (${c.recipient}) for re-verification.`,
-            changedFields: drift.filter((x) => x.changed).map((x) => x.field),
+            message: `${notifyFields.join(', ') || 'Policy'} changed after ${c.recipient} accepted. Notify ${c.role} (${c.recipient}) for re-verification.`,
+            changedFields: notifyFields,
             at: new Date().toISOString(),
           },
         ]
@@ -372,9 +582,15 @@ function view(i, s) {
           ? 'Integrity Mismatch'
           : external
             ? 'Ownership Changed'
-            : stale
+            : needsReverify
               ? 'Context Drifted'
-              : 'Verified',
+              : c.state !== 'Transferred' && currentChecks.some((x) => x.status === 'Conflicting')
+                ? 'Evidence Conflict'
+                : c.state !== 'Transferred' &&
+                    mode[0] === 'Strict' &&
+                    currentChecks.some((x) => x.status !== 'Supported')
+                  ? 'Evidence Incomplete'
+                  : 'Verified',
       }
     : null
   const advisoryContradictions = c ? extractAdvisoryContradictions(i, currentChecks) : []
@@ -392,6 +608,7 @@ function view(i, s) {
     e,
     risk,
     drift,
+    impact,
     policyChanged,
     contract,
     approvalStatus,
@@ -445,7 +662,7 @@ export async function execute(io, user, p) {
     })
   const save = async () => {
     s.version++
-    for (const [key, limit] of Object.entries({ history: 5, revisions: 3, events: 30 }))
+    for (const [key, limit] of Object.entries({ history: 12, revisions: 3, events: 30 }))
       while (s[key].length > limit) {
         s[key].pop()
         s.pruned[key]++
@@ -477,6 +694,7 @@ export async function execute(io, user, p) {
       {
         type: 'Initial verification',
         actor: c.reviewedBy || c.from,
+        actorName: c.reviewedBy ? c.recipient : c.sender,
         at: c.confirmed,
         contextHash: c.contextHash,
         receiptHash: c.receiptHash,
@@ -595,6 +813,7 @@ export async function execute(io, user, p) {
       const candidate = {
         ...structuredClone(c),
         id: crypto.randomUUID(),
+        operationId: crypto.randomUUID(),
         expected: nextPrimaryExpected,
         snapshot: capture(i, { field: c.field, expected: nextPrimaryExpected }),
         additional: nextAdditional,
@@ -634,6 +853,7 @@ export async function execute(io, user, p) {
         {
           type: 'Re-verified',
           actor: user,
+          actorName: i.name || candidate.recipient,
           at: now,
           note,
           contextHash: candidate.contextHash,

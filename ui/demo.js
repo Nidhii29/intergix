@@ -1,6 +1,12 @@
 import { execute } from '../src/core.js'
 import { mount } from './panel.js'
-const people = { asha: 'Asha Rao', maya: 'Maya Shah', ravi: 'Ravi Jain' }
+const people = {
+  asha: 'Asha Rao',
+  maya: 'Maya Shah',
+  ravi: 'Ravi Jain',
+  neel: 'Neel Mehta',
+  leena: 'Leena Das',
+}
 const seed = [
   {
     key: 'PAY-142',
@@ -45,7 +51,7 @@ const seed = [
     owner: 'asha',
   },
 ]
-const key = 'integrix-judges-v3'
+const key = 'relayproof-judges-v4'
 const get = (id) => document.getElementById(id)
 let data,
   idx = 0,
@@ -119,7 +125,7 @@ function switchTo(id) {
   get('actor').value = id
   reload()
 }
-function decorate(v, root, run) {
+function decorate(v, root) {
   const c = v.card,
     d = data[idx],
     pending = c?.state === 'Pending',
@@ -135,40 +141,13 @@ function decorate(v, root, run) {
     fold.append(section)
   }
   const relay = root.querySelector('.relay')
-  const chain = v.history.slice().reverse()
-  const steps = chain.length
-    ? [[chain[0].from, 'Developer'], ...chain.map((h) => [h.to, h.role])]
-    : [[d.owner, 'Developer']]
-  if (pending) steps.push([c.to, c.role])
-  relay.replaceChildren()
-  steps.forEach(([id, role], n) => {
-    const current = n === steps.length - 1 - Number(pending),
-      future = pending && n === steps.length - 1
-    const part = document.createElement('div')
-    part.className = current ? 'active' : future ? 'future' : 'past'
-    const name = people[id]
-    part.innerHTML =
-      '<i>' +
-      name
-        .split(' ')
-        .map((x) => x[0])
-        .join('') +
-      '</i><div><small></small><h3>' +
-      name +
-      '</h3></div>'
-    part.querySelector('small').textContent =
-      role + ' · ' + (current ? 'Owner' : future ? 'Proposed' : 'Done')
-    if (n) relay.append('→')
-    relay.append(part)
-  })
-  root.querySelector('.trail')?.remove()
   const guide = document.createElement('div')
   guide.className = 'guide'
   relay.after(guide)
   const help = (title, desc, label, fn) => {
     guide.innerHTML = '<div><strong></strong><div></div></div>'
     guide.querySelector('strong').textContent = title
-    guide.querySelector('div div').textContent = desc
+    guide.querySelector(':scope > div > div').textContent = desc
     if (label) {
       const button = document.createElement('button')
       button.className = 'primary'
@@ -231,7 +210,14 @@ function decorate(v, root, run) {
         v.checks.length +
         ' claims changed. Ownership stays with ' +
         dName() +
-        '.',
+        '. Re-verify in-place or inspect the receipt.',
+      'View receipt ↓',
+      receipt,
+    )
+  } else if (done && idx === 0 && d.lines[0] === 'Retry limit: 7') {
+    help(
+      'Transfer confirmed',
+      dName() + ' owns this issue. The retry limit is already seven.',
       'View receipt ↓',
       receipt,
     )
@@ -257,59 +243,11 @@ function decorate(v, root, run) {
     return people[d.owner]
   }
   function receipt() {
-    const r = root.querySelector('h2 + details')
+    const r = root.querySelector('h2 + #chain-result + details') || root.querySelector('h2 + details')
     if (r) {
       r.open = true
       r.scrollIntoView({ block: 'center' })
     }
-  }
-  const historyTitle = [...root.querySelectorAll('h2')].find((x) =>
-    x.textContent.startsWith('Transfer history'),
-  )
-  if (chain.length) {
-    const download = document.createElement('button')
-    download.textContent = 'Export receipts ↓'
-    download.onclick = () => {
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(
-        new Blob(
-          [
-            JSON.stringify(
-              {
-                sample: true,
-                platform: 'RelayProof',
-                issue: d.key,
-                verification: v.verification,
-                receiptChain: v.receiptChain,
-                receipts: v.history,
-              },
-              null,
-              2,
-            ),
-          ],
-          {
-            type: 'application/json',
-          },
-        ),
-      )
-      a.download = d.key + '-receipts.json'
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-    }
-    historyTitle.append(download)
-  }
-  const card = relay.parentElement.querySelector('section:not(.relay)')
-  if (c && card) {
-    const brief = card.querySelector('p')
-    brief.className = 'brief'
-    brief.insertAdjacentHTML(
-      'afterend',
-      '<h2>Evidence checks <small> · ' +
-        v.checks.filter((x) => x.status === 'Supported').length +
-        ' of ' +
-        v.checks.length +
-        ' supported</small></h2>',
-    )
   }
   const left = document.createElement('div'),
     right = document.createElement('div')
@@ -321,9 +259,14 @@ function decorate(v, root, run) {
   const heading = root.querySelector('h1')
   heading.after(root.querySelector('.row'))
   for (const item of [...root.children]) {
-    if ([head, heading, relay, guide].includes(item) || item.matches('.meta,.row,.pipeline,.drift-alert')) continue
+    if (
+      [head, heading, relay, guide].includes(item) ||
+      item.matches('.meta,.row,.pipeline,.drift-alert,.impact-box')
+    )
+      continue
     if (
       item === policy ||
+      item.matches('.rovo-preview') ||
       (item.matches('details') && /^(Issue description|Recent visible|Linked work)/.test(item.textContent))
     )
       right.append(item)

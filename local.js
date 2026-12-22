@@ -22,7 +22,7 @@ if (!/^[A-Z][A-Z0-9_]*-\d+$/i.test(issueKey)) throw Error('Enter a Jira issue ke
 const first = await users[0].api.read(issueKey)
 console.log('Connected to Jira; authenticated ' + users.length + ' account(s); issue ' + first.key)
 if (process.argv.includes('--check')) process.exit(0)
-const dir = '.integrix-data'
+const dir = '.relayproof-data'
 await mkdir(dir, { recursive: true })
 const path =
   dir +
@@ -90,7 +90,7 @@ http
         req.url !== '/api' ||
         req.method !== 'POST' ||
         req.headers.origin !== origin ||
-        req.headers['x-integrix-session'] !== nonce
+        req.headers['x-relayproof-session'] !== nonce
       )
         return json(403, { error: 'Invalid session' })
       let body = ''

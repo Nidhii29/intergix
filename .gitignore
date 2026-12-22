@@ -3,4 +3,5 @@ node_modules/
 static/app.js
 *.log
 .integrix-data/
+.relayproof-data/
 !.env.example
