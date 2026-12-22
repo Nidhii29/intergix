@@ -1,55 +1,81 @@
-# Integrix
+# Integrix · Evidence-aware handoffs for Jira
 
-Engineering handoffs for Jira. This project includes an offline simulator, a local Jira REST runner and a Forge Custom UI integration awaiting live installation testing. All use the same JavaScript state machine. See START-HERE.md for credentials and launch instructions.
+**What changed since QA accepted this issue?** Integrix shows the original handoff beside the current Jira evidence. The engineer receiving the work can return a specific claim, accept a corrected revision and see exactly what changed later.
 
-## Try it now
+[Download the interactive demo](https://raw.githubusercontent.com/Yuvraj0967/intergix-/main/Integrix.html) · [3½-minute walkthrough](DEMO.md) · [Jira setup](START-HERE.md) · [Verification](#verification)
 
-[Launch the interactive sample](https://integrix-handoffs-0967.capablefennel64.chatgpt.site) or open Integrix.html offline. Follow [the 3½-minute judge walkthrough](DEMO.md). Reset PAY-142 to replay. Sample data stays in the current browser.
+Save the HTML file and open it in a modern browser. If GitHub displays source, use **Download raw file** on [Integrix.html](Integrix.html). No account or installation is required. Sample records and simulated identities stay in your browser. Use **Reset issue** to replay.
 
-The offline controls simulate identities and Jira responses. They are excluded from the Forge bundle.
+## One payment issue, two separate decisions
 
-## Development
+Asha implements payment retries. Ravi reviews the change and proposes Maya for QA. The original plan allows three retries, but the issue now allows five. The timeout is still 30 seconds.
 
-Open this directory in VS Code. Use Node 24.22.1+ in the 24 series or Node 26.12.1+ for the pinned CLI. Run npm test for the dependency-free engine suite and npm run demo to regenerate the standalone page. tests/browser.js is an optional browser smoke harness to append to a disposable copy of the demo after its script, using a clean browser profile. It modifies sample data.
+| PAY-142 | Retry limit | Timeout | Human review | Owner |
+| --- | --- | --- | --- | --- |
+| Ravi sends the brief | 3 proposed, 5 required | Supported | Pending, acceptance blocked | Ravi |
+| Maya returns it | Conflicting | Supported | Returned with a reason | Ravi |
+| Ravi corrects it and Maya accepts | 5 matches 5 | Supported | Acknowledged | Maya |
+| Requirement changes again | 5 accepted, 7 required | Supported | Original acknowledgement retained | Maya |
 
-- src/core.js contains policy, evidence matching and transfer state.
-- src/index.js contains Jira user-context REST calls, KVS, the resolver and read-only agent action.
-- ui/panel.js renders both versions. ui/demo.js provides local fixtures. ui/forge.js invokes the Forge resolver.
-- build.js regenerates the demo and static resources. npm run build also bundles the Forge bridge.
+**Try it**. Choose **Review as Maya**, return with a reason, switch to Ravi and edit the expected value to 5. Watch the evidence preview update. Send, review as Maya and accept. Select **Set retry limit to 7**, then **View receipt**. Only the retry claim changes. Export the receipts to inspect both transfers.
 
-## Install in a Jira Cloud development site
+## How much review does the work need?
 
-Use a network-connected terminal in this directory. Install from the committed lockfile. Forge requires an Atlassian developer account, site installation rights and appropriate Jira permissions. Use an isolated test site with two test users who can browse and assign issues. For Forge, enter the token in the CLI login prompt. For the local REST runner, use the ignored .env.local file.
+| Sample | Policy | Transfer rule |
+| --- | --- | --- |
+| PAY-142 | Strict | Highest or Critical priority or a security label requires matching evidence and explicit acceptance. |
+| WEB-28 | Standard | The recipient can accept unresolved evidence after explicitly acknowledging the warning. The evidence keeps its original status. |
+| DOC-7 | Quick | Lowest priority plus the routine label permits direct assignment unless a stronger rule applies. |
+
+Project rules live in [policy.js](src/policy.js). The policy and its reasons are captured on each revision. Changed evidence or policy invalidates a pending acceptance. Developers, reviewers, QA, security and release teams get different brief prompts.
+
+## How a transfer works
+
+```mermaid
+flowchart LR
+  Panel[Jira issue panel] --> Resolver[Forge resolver]
+  Agent[Rovo read action] --> Context[Visible issue context]
+  Context --> Engine
+  Resolver --> Engine[Evidence and policy checks]
+  Engine --> Review{Review required?}
+  Review -->|Yes| Recipient[Recipient decision]
+  Recipient -->|Return| Panel
+  Recipient -->|Accept| Verify[Recheck revision and owner]
+  Review -->|Quick| Verify
+  Verify --> Jira[Assign and read back Jira]
+  Jira -->|Confirmed| Receipt[Receipt in Forge KVS]
+  Jira -->|Uncertain| Reconcile[Reconcile before retry]
+```
+
+The Rovo action reads context only. No agent can accept a handoff or initiate assignment through that action. The issue panel listens for [Jira issue changes](https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-issue-panel/). It offers a refresh when a draft is open. The transfer service rechecks even if no event arrives.
+
+The [engine](src/core.js) checks up to eight structured claims. Use separate description lines such as `Retry limit: 5`, or fields named `Issue status`, `Issue priority` and `Linked PAY-137 status`. Missing values, ambiguous sources and conflicts are shown separately. Comments are attributed context. Neither comments nor generated text prove that code or tests work.
+
+## Verification
+
+Use Node 24.22.1+ in the 24 series or Node 26.12.1+ with the pinned Forge CLI.
 
 ```sh
 npm ci
-npm test
-npm run build
-npx forge login
-npx forge register
-npx forge lint
-npx forge deploy -e development
-npx forge install -e development
+npm run verify
 ```
 
-Register once under your own developer account to create app.id in manifest.yml. Resolve any CLI or manifest errors before deploying. Select Jira and the development site in the installation prompts. For later scope changes use the CLI install upgrade flow.
+The verification command runs the Node tests, builds both interfaces and exercises the generated HTML with jsdom. Run `npm test` for the dependency-free suite or `npm run demo` to regenerate the standalone file.
 
-Create a test issue assigned to the sender with Highest priority and a standalone description paragraph reading "Retry limit: 5". Open Integrix from the issue apps menu. Search for the recipient, check the selected account and submit. Have the other user open the same panel. Acceptance attempts a real Jira assignment under that user's permissions. Reload Jira to verify. If it fails, reconcile the current assignee, fix permissions and resubmit. In a Rovo-enabled site, try asking the Integrix agent for the QA brief with the issue key.
+| Check | Reproduce | Scope |
+| --- | --- | --- |
+| Claim isolation | [Drift matrix](tests/drift-matrix.test.js) | 16 synthetic combinations, 32 of 32 changed claims detected and 0 false alerts across 32 unchanged claims. |
+| Transfer failure | [Lifecycle tests](tests/lifecycle.test.js) | Revoked assignability, an external owner change and a blocked write followed by manual reassignment. |
+| Interface | [DOM tests](tests/demo.integration.js) | Strict, Standard, Quick and notification handling with unsaved edits. |
+| Jira adapter | [REST tests](tests/jira.test.js) | Mocked endpoints, assignment body and Jira document parsing. |
 
-## Boundaries
+These examples measure defined inputs only. Live Jira permissions, concurrent users and Rovo behavior require validation on an installed development site.
 
-The offline build does not contact Jira. The Forge app requires live installation testing. The panel generates role-specific text from a template. The Rovo action retrieves saved context and current user-visible discussion and links for an agent to explain. There is no automatic comment summarization, scheduled monitoring or external repository integration.
+## Deployment and boundaries
 
-Up to eight case-sensitive Field: value claims per handoff are checked on load, refresh and review. Special fields Issue status, Issue priority and Linked KEY-123 status check Jira metadata. The parser supports plain description paragraphs. Duplicate fields are unknown. Checks establish agreement with the available Jira evidence only. Strict blocks unsupported transfers. Standard allows explicit acknowledgement despite warnings. Quick is immediate for Lowest priority plus routine. The security label, Highest or Critical overrides Quick. Policy is configured in src/core.js.
+- **Standalone demo** uses fictional records and local storage. It makes no external requests.
+- **Local Jira runner** uses authorized test accounts and saves receipts on the local machine. See [START-HERE.md](START-HERE.md). Keep the server on loopback.
+- **Forge app** uses user-context Jira calls, a resolver, installation storage and a read-only Rovo action. Jira owns the assignee. A direct native reassignment can occur independently.
+- **Optional Superlinked experiment** sends two fixed synthetic sentences only. Run `node --env-file=.env.local sie-check.js`. Three and five retries can have high semantic similarity while the numbers disagree. No similarity score affects transfer policy.
 
-All issue viewers can see saved briefs and historical values. Never copy restricted content into cards. Revisions protect against stale submissions and a short KVS lock guards concurrent writes. Jira and storage writes can still race. Reconciliation checks current ownership, not the cause of an external change. Confirmed receipts share one issue record. Before production add history pagination and retention, review data access, and validate lock expiry, concurrent writes, agent identity and assignment permissions in staging. Native Jira reassignment remains possible outside the panel.
-
-[Forge setup](https://developer.atlassian.com/platform/forge/getting-started/) · [Jira REST API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/)
-
-## Developer handoff
-
-Read [HANDOFF.md](HANDOFF.md) for the remaining Jira/Forge/Rovo and optional Superlinked SIE work.
-
-## License
-
-MIT. See LICENSE. Third-party services and packages retain their respective terms.
+See [data handling and limitations](SECURITY.md), [developer handoff](HANDOFF.md) and [MIT license](LICENSE).

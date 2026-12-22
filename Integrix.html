@@ -1,47 +1,488 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Integrix · Engineering handoffs</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172b4d;font:15px/1.5 system-ui,sans-serif}main{max-width:810px;margin:auto;padding:clamp(10px,3vw,32px)}#controls,header,.row,.relay{display:flex;align-items:center;flex-wrap:wrap;gap:12px}#controls{font-size:13px;margin-bottom:20px;align-items:end}#controls strong{align-self:center;color:#0758c7}#controls:empty,#error:empty{display:none}header{justify-content:space-between;margin-bottom:28px;font-size:22px;letter-spacing:-.6px}b{display:inline-block;transform:skewY(-10deg);border-radius:8px;background:#1464e9;color:white;padding:1px 8px}h1,h2,h3{line-height:1.25;letter-spacing:-.4px;margin:5px 0 14px}h1{font-size:26px}h2{font-size:18px;margin:10px 0}h3{font-size:17px;margin:4px 0}small,.meta{color:#536580;font-size:13px}.meta{font-weight:650}section,details{background:white;border:1px solid #dbe2ee;border-radius:14px;padding:20px;margin:16px 0;overflow-wrap:anywhere}details{padding:14px 20px}summary{font-weight:600;cursor:pointer}.relay{background:#102b55;color:white;justify-content:space-around;padding:24px 12px}.relay small{color:#bad8ff}.relay span{color:#84c6ff;font-size:26px}.pill{display:inline-block;background:#e0ecff;color:#104fa7;font-size:12px;border-radius:6px;padding:4px 9px;font-weight:700}.Supported,.Transferred,.Quick{background:#d6f6e8;color:#006547}.Conflicting,.Missing,.Unknown,.Strict{background:#ffe8db;color:#913401}aside,#error{color:#843501;background:#fff1d6;padding:12px;border-radius:8px;margin:12px 0}#error{background:#ffebe6;color:#912619}.evidence{background:#f4f7fc;padding:14px;border-radius:9px}.evidence .row{margin-bottom:8px}p{white-space:pre-line}label{display:block;font-size:13px;font-weight:600}input,textarea,select,button{font:inherit;color:inherit;background:white;border:1px solid #bdc9dc;border-radius:7px;padding:10px;min-width:0}input,textarea,select{display:block;width:100%;margin-top:5px;font-size:14px;font-weight:400}button{font-weight:600;font-size:14px;cursor:pointer}button:hover{background:#e8effb}.primary{background:#075bd8;color:white;border:none;padding:12px 18px}.primary:hover{background:#0847a8}button:disabled{opacity:.5;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px}form{display:grid;gap:14px}form button{justify-self:start}.row input{flex:1}textarea{resize:vertical}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Integrix · Engineering handoffs</title><style>* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4f6fa;
+  color: #172b4d;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 810px;
+  margin: auto;
+  padding: clamp(10px, 3vw, 32px);
+}
+#controls,
+header,
+.row,
+.relay {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#controls {
+  font-size: 13px;
+  margin-bottom: 20px;
+  align-items: end;
+}
+#controls strong {
+  align-self: center;
+  color: #0758c7;
+}
+#controls:empty,
+#error:empty {
+  display: none;
+}
+header {
+  justify-content: space-between;
+  margin-bottom: 28px;
+  font-size: 22px;
+  letter-spacing: -0.6px;
+}
+b {
+  display: inline-block;
+  transform: skewY(-10deg);
+  border-radius: 8px;
+  background: #1464e9;
+  color: white;
+  padding: 1px 8px;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  letter-spacing: -0.4px;
+  margin: 5px 0 14px;
+}
+h1 {
+  font-size: 26px;
+}
+h2 {
+  font-size: 18px;
+  margin: 10px 0;
+}
+h3 {
+  font-size: 17px;
+  margin: 4px 0;
+}
+small,
+.meta {
+  color: #536580;
+  font-size: 13px;
+}
+.meta {
+  font-weight: 650;
+}
+section,
+details {
+  background: white;
+  border: 1px solid #dbe2ee;
+  border-radius: 14px;
+  padding: 20px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+details {
+  padding: 14px 20px;
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.relay {
+  background: #102b55;
+  color: white;
+  justify-content: space-around;
+  padding: 24px 12px;
+}
+.relay small {
+  color: #bad8ff;
+}
+.relay span {
+  color: #84c6ff;
+  font-size: 26px;
+}
+.pill {
+  display: inline-block;
+  background: #e0ecff;
+  color: #104fa7;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-weight: 700;
+}
+.Supported,
+.Transferred,
+.Quick {
+  background: #d6f6e8;
+  color: #006547;
+}
+.Conflicting,
+.Missing,
+.Unknown,
+.Strict {
+  background: #ffe8db;
+  color: #913401;
+}
+aside,
+#error {
+  color: #843501;
+  background: #fff1d6;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 12px 0;
+}
+#error {
+  background: #ffebe6;
+  color: #912619;
+}
+.evidence {
+  background: #f4f7fc;
+  padding: 14px;
+  border-radius: 9px;
+}
+.evidence .row {
+  margin-bottom: 8px;
+}
+p {
+  white-space: pre-line;
+}
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #bdc9dc;
+  border-radius: 7px;
+  padding: 10px;
+  min-width: 0;
+}
+input,
+textarea,
+select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  font-size: 14px;
+  font-weight: 400;
+}
+button {
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+button:hover {
+  background: #e8effb;
+}
+.primary {
+  background: #075bd8;
+  color: white;
+  border: none;
+  padding: 12px 18px;
+}
+.primary:hover {
+  background: #0847a8;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 14px;
+}
+form {
+  display: grid;
+  gap: 14px;
+}
+form button {
+  justify-self: start;
+}
+.row input {
+  flex: 1;
+}
+textarea {
+  resize: vertical;
+}
 
-.ack{display:flex;align-items:flex-start;gap:10px;margin:16px 0}.ack input{width:auto;margin-top:3px}.evidence+.evidence{margin-top:10px}:focus-visible{outline:3px solid #388bff;outline-offset:3px}
+.ack {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 16px 0;
+}
+.ack input {
+  width: auto;
+  margin-top: 3px;
+}
+.evidence + .evidence {
+  margin-top: 10px;
+}
+:focus-visible {
+  outline: 3px solid #388bff;
+  outline-offset: 3px;
+}
 
-body{font:16px/1.5 "Segoe UI",system-ui,sans-serif;background:#f3f6fa;color:#162943}
-.demo main{max-width:1190px;padding:22px 36px 50px}
-.demo #controls{background:#12273f;border-radius:15px;padding:14px 22px;color:#fff;align-items:center;gap:14px}
-.demo #controls strong{color:#a3f3db;margin-right:auto;font-size:15px}
-.demo #controls label{display:flex;align-items:center;gap:10px;color:#ccd9eb}
-.demo #controls select,.demo #controls button{margin:0;width:auto;padding:8px 12px;background:#233b56;color:white;border:1px solid #456079}
-.demo #controls button:hover{background:#375575}
-.demo header{margin:26px 0 21px}
-header small{letter-spacing:0;font-weight:500;margin-left:6px}
-b{background:#145cec;transform:none}
-.demo h1{font-size:clamp(26px,3vw,37px);letter-spacing:-1.3px;margin:4px 0 10px}
-.demo .meta{text-transform:uppercase;color:#4a617c;letter-spacing:1px}
-.demo .relay{background:white;color:#7390b3;justify-content:space-evenly;gap:18px;margin:22px 0 12px;padding:22px;box-shadow:0 2px 5px #163d7005}
-.demo .relay>div{display:flex;align-items:center;gap:12px}
-.demo .relay h3{color:#17304c;margin:2px 0}
-.demo .relay small{color:#506581;font-weight:600}
-.demo .relay i{display:grid;place-items:center;border-radius:50%;width:46px;height:46px;font:700 15px system-ui;background:#dcf5ec;color:#116653}
-.demo .active i{background:#145bea;color:white;box-shadow:0 0 0 4px #e7efff}
-.demo .active small{color:#1258cf}
-.demo .future i{background:#ede7ff;color:#6746ae}
-.guide{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 22px;background:#e5efff;border:1px solid #c7dcff;border-radius:12px;color:#154384;font-size:15px;overflow-wrap:anywhere}
-.guide strong{font-size:17px}
-.guide button{flex-shrink:0}
-.columns{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:22px;margin:20px 0}
-.workspace>*:first-child,.context h2{margin-top:0}
-.context{padding:22px;background:#fff;border-radius:14px;border:1px solid #dbe2ee;align-self:start;min-width:0}
-.context details{border:0;border-top:1px solid #e2e8f0;margin:0;padding:15px 0;border-radius:0;font-size:15px;color:#415571}
-.context summary{color:#1f3856}
-.context p{margin:10px 0}
-.workspace>section{padding:24px}
-.workspace h2 button{float:right}
-.evidence{background:#f5f8fc;border:1px solid #e3eaf5}
-.evidence:has(.Conflicting,.Unknown,.Missing){background:#fff8f1;border-color:#ffdebd}
-.why{font-size:14px;margin-top:6px}
-.Stale{background:#ffdeb9;color:#863700}
-.brief{line-height:1.65;color:#364f6d;margin:10px 0 20px}
-label{font-size:14px}
-footer{font-size:14px;color:#536580;text-align:center}
-@media(max-width:820px){
- .demo main{padding:14px}.columns{grid-template-columns:100%}.guide,.demo .relay{flex-direction:column;align-items:flex-start}.demo .relay{font-size:0;gap:5px}.demo #controls strong{width:100%}.demo #controls{padding:14px;gap:8px}.demo #controls label{flex-direction:column;align-items:flex-start}.demo header small{display:none}.workspace>section{padding:15px}.workspace h2 button{float:none;display:block;margin-top:10px}
+body {
+  font:
+    16px/1.5 'Segoe UI',
+    system-ui,
+    sans-serif;
+  background: #f3f6fa;
+  color: #162943;
+}
+.demo main {
+  max-width: 1190px;
+  padding: 22px 36px 50px;
+}
+.demo #controls {
+  background: #12273f;
+  border-radius: 15px;
+  padding: 14px 22px;
+  color: #fff;
+  align-items: center;
+  gap: 14px;
+}
+.demo #controls strong {
+  color: #a3f3db;
+  margin-right: auto;
+  font-size: 15px;
+}
+.demo #controls label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ccd9eb;
+}
+.demo #controls select,
+.demo #controls button {
+  margin: 0;
+  width: auto;
+  padding: 8px 12px;
+  background: #233b56;
+  color: white;
+  border: 1px solid #456079;
+}
+.demo #controls button:hover {
+  background: #375575;
+}
+.demo header {
+  margin: 26px 0 21px;
+}
+header small {
+  letter-spacing: 0;
+  font-weight: 500;
+  margin-left: 6px;
+}
+b {
+  background: #145cec;
+  transform: none;
+}
+.demo h1 {
+  font-size: clamp(26px, 3vw, 37px);
+  letter-spacing: -1.3px;
+  margin: 4px 0 10px;
+}
+.demo .meta {
+  text-transform: uppercase;
+  color: #4a617c;
+  letter-spacing: 1px;
+}
+.demo .relay {
+  background: white;
+  color: #7390b3;
+  justify-content: space-evenly;
+  gap: 18px;
+  margin: 22px 0 12px;
+  padding: 22px;
+  box-shadow: 0 2px 5px #163d7005;
+}
+.demo .relay > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.demo .relay h3 {
+  color: #17304c;
+  margin: 2px 0;
+}
+.demo .relay small {
+  color: #506581;
+  font-weight: 600;
+}
+.demo .relay i {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  font: 700 15px system-ui;
+  background: #dcf5ec;
+  color: #116653;
+}
+.demo .active i {
+  background: #145bea;
+  color: white;
+  box-shadow: 0 0 0 4px #e7efff;
+}
+.demo .active small {
+  color: #1258cf;
+}
+.demo .future i {
+  background: #ede7ff;
+  color: #6746ae;
+}
+.guide {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 22px;
+  background: #e5efff;
+  border: 1px solid #c7dcff;
+  border-radius: 12px;
+  color: #154384;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.guide strong {
+  font-size: 17px;
+}
+.guide button {
+  flex-shrink: 0;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  gap: 22px;
+  margin: 20px 0;
+}
+.workspace > *:first-child,
+.context h2 {
+  margin-top: 0;
+}
+.context {
+  padding: 22px;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid #dbe2ee;
+  align-self: start;
+  min-width: 0;
+}
+.context details {
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  margin: 0;
+  padding: 15px 0;
+  border-radius: 0;
+  font-size: 15px;
+  color: #415571;
+}
+.context summary {
+  color: #1f3856;
+}
+.context p {
+  margin: 10px 0;
+}
+.workspace > section {
+  padding: 24px;
+}
+.workspace h2 button {
+  float: right;
+}
+.evidence {
+  background: #f5f8fc;
+  border: 1px solid #e3eaf5;
+}
+.evidence:has(.Conflicting, .Unknown, .Missing) {
+  background: #fff8f1;
+  border-color: #ffdebd;
+}
+.why {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.Stale {
+  background: #ffdeb9;
+  color: #863700;
+}
+.brief {
+  line-height: 1.65;
+  color: #364f6d;
+  margin: 10px 0 20px;
+}
+label {
+  font-size: 14px;
+}
+footer {
+  font-size: 14px;
+  color: #536580;
+  text-align: center;
+}
+@media (max-width: 820px) {
+  .demo main {
+    padding: 14px;
+  }
+  .columns {
+    grid-template-columns: 100%;
+  }
+  .guide,
+  .demo .relay {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .demo .relay {
+    font-size: 0;
+    gap: 5px;
+  }
+  .demo #controls strong {
+    width: 100%;
+  }
+  .demo #controls {
+    padding: 14px;
+    gap: 8px;
+  }
+  .demo #controls label {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .demo header small {
+    display: none;
+  }
+  .workspace > section {
+    padding: 15px;
+  }
+  .workspace h2 button {
+    float: none;
+    display: block;
+    margin-top: 10px;
+  }
+}
+.preview {
+  border: 1px solid #ccdbea;
+  border-radius: 12px;
+  padding: 16px;
+  background: #f6f9fd;
+}
+.preview .row {
+  padding: 9px 0;
+  gap: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.preview .row + .row {
+  border-top: 1px solid #dfe7ef;
 }
 </style></head><body><main><div id="controls"></div><div id="error" role="alert"></div><div id="panel" aria-live="polite">Loading issue…</div></main><script>// Deployment-controlled policy configuration. Browser payloads cannot set rules.
 const policyConfig = {
@@ -51,423 +492,1009 @@ const policyConfig = {
   quickPriority: 'Lowest',
   quickLabel: 'routine',
   // Example: { project: 'PAY', label: 'production', mode: 'Strict', reason: 'Production payment changes need verified evidence.' }
-  projectRules: []
+  projectRules: [],
 }
 
 function classifyRisk(issue, config = policyConfig) {
   const labels = issue.labels || []
   const matches = []
-  if (config.strictPriorities.includes(issue.priority)) matches.push({id: 'critical-priority', reason: `Priority is ${issue.priority}.`, mode: 'Strict'})
-  for (const label of config.strictLabels) if (labels.includes(label)) matches.push({id: `label:${label}`, reason: `Issue has the ${label} label.`, mode: 'Strict'})
+  if (config.strictPriorities.includes(issue.priority))
+    matches.push({ id: 'critical-priority', reason: `Priority is ${issue.priority}.`, mode: 'Strict' })
+  for (const label of config.strictLabels)
+    if (labels.includes(label))
+      matches.push({ id: `label:${label}`, reason: `Issue has the ${label} label.`, mode: 'Strict' })
   config.projectRules.forEach((rule, index) => {
-    if (!['Standard', 'Strict'].includes(rule.mode) || !rule.reason || !rule.project) throw Error('Invalid project policy rule.')
-    if (rule.project === issue.key?.split('-')[0] && (!rule.label || labels.includes(rule.label)) && (!rule.priority || rule.priority === issue.priority)) {
-      matches.push({id: `project:${index}`, reason: rule.reason, mode: rule.mode})
+    if (!['Standard', 'Strict'].includes(rule.mode) || !rule.reason || !rule.project)
+      throw Error('Invalid project policy rule.')
+    if (
+      rule.project === issue.key?.split('-')[0] &&
+      (!rule.label || labels.includes(rule.label)) &&
+      (!rule.priority || rule.priority === issue.priority)
+    ) {
+      matches.push({ id: `project:${index}`, reason: rule.reason, mode: rule.mode })
     }
   })
-  const mode = matches.some(x => x.mode === 'Strict') ? 'Strict' : matches.length ? 'Standard' : issue.priority === config.quickPriority && labels.includes(config.quickLabel) ? 'Quick' : 'Standard'
-  if (!matches.length) matches.push(mode === 'Quick'
-    ? {id: 'routine-lowest', reason: `Routine work at ${config.quickPriority} priority.`, mode}
-    : {id: 'default-review', reason: 'Recipient review required by the default policy.', mode})
-  return {mode, version: config.version, matches, reason: matches.map(x => x.reason).join(' '), fingerprint: JSON.stringify([config.version, mode, matches])}
-}
-
-
-const roles=['Developer','Reviewer','QA','Security','Release']
-function guard(ok,msg){if(!ok)throw Error(msg)}
-const clean=x=>String(x??'').trim().replace(/\s+/g,' ')
-function policy(i){
- const risk=classifyRisk(i)
- return [risk.mode,risk.reason]
-}
-function check(i,c){
- if(c.field==='Issue status'){
-  const value=clean(i.status)
-  return {value,status:!value?'Unknown':value===c.expected?'Supported':'Conflicting',source:'Jira status'}
- }
- if(c.field==='Issue priority'){
-  const value=clean(i.priority)
-  return {value,status:!value?'Missing':value===c.expected?'Supported':'Conflicting',source:'Jira priority'}
- }
- const linkMatch=/^Linked ([A-Z][A-Z0-9_]*-\d+) status$/.exec(c.field)
- if(linkMatch){
-  const links=(i.links||[]).filter(x=>x.key===linkMatch[1])
-  const value=links.length===1?clean(links[0].status):''
-  return {value,status:links.length>1?'Unknown':!value?'Unknown':value===c.expected?'Supported':'Conflicting',source:'Linked issue '+linkMatch[1]}
- }
- const rows=i.lines.filter(l=>l.includes(':')&&clean(l.split(':')[0])===c.field)
- const value=rows.length===1?clean(rows[0].slice(rows[0].indexOf(':')+1)):''
- return {value,status:rows.length>1?'Unknown':!value?'Missing':value!==c.expected?'Conflicting':'Supported',source:'Jira description'}
-}
-function claims(c){return [c,...(c.additional||[])]}
-function checks(i,c){return claims(c).map(x=>{
- const result=check(i,x)
- const reason={
-  Supported:'The observed value matches the claim.',
-  Conflicting:'The values differ. Correct the claim or update the requirement before review.',
-  Missing:'Add the missing field to the description or remove this claim.',
-  Unknown:'Check access and resolve duplicate or unavailable evidence.'
- }[result.status]
- return {...result,field:x.field,expected:x.expected,reason,locator:[i.key,result.source,x.field].join(' / ')}
-})}
-function capture(i,x){
- const result=check(i,x)
- return {...result,sourceId:i.id||i.key,locator:x.field,observedAt:new Date().toISOString(),
-  fingerprint:JSON.stringify([result.source,x.field,result.status,result.value])}
-}
-function snapshots(c){return [c.snapshot,...(c.additional||[]).map(x=>x.snapshot)]}
-function claimDrift(i,c){
- return checks(i,c).map((current,n)=>{
-  const before=snapshots(c)[n]
-  const changed=current.value!==before.value||current.status!==before.status
-  const reason=!changed?'Unchanged':current.status==='Missing'?'Evidence removed or empty':current.status==='Unknown'?'Evidence ambiguous or unavailable':before.status==='Missing'||before.status==='Unknown'?'Evidence became available':'Evidence value changed'
-  return {field:current.field,expected:current.expected,before,current,changed,reason}
- })
-}
-function view(i,s){
- const c=s.card,e=c?check(i,c):null,mode=policy(i),risk=classifyRisk(i),drift=c?claimDrift(i,c):[]
- const policyChanged=!!c&&(c.policy?c.policy.fingerprint!==risk.fingerprint:c.mode!==mode[0])
- const tips={Developer:'Reproduce the failure and check dependencies before applying a fix',Reviewer:'Inspect changed behavior, design choices and remaining risks',QA:'Test acceptance criteria, boundary cases and unresolved failures',Security:'Validate trust boundaries, assumptions and open findings',Release:'Confirm validation, blockers and rollback readiness'}
- return {...s,i,mode,e,risk,drift,policyChanged,checks:c?checks(i,c):[],brief:c?tips[c.role]+' · '+claims(c).map(x=>x.field+' = '+x.expected).join(' | ')+'\n'+c.notes+['edgeCases','decisions','blockers'].filter(k=>c.handoff?.[k]).map(k=>'\n'+({edgeCases:'Edge cases',decisions:'Decisions',blockers:'Blockers'}[k])+': '+c.handoff[k]).join(''):'',
- stale:!!c&&(drift.some(x=>x.changed)||policyChanged),
- external:!!c&&i.owner!==(c.state==='Transferred'?c.to:c.from)}
-}
-async function execute(io,user,p){
- let i=await io.read(),s=structuredClone(await io.load()||{version:0,history:[],card:null})
- s.events??=[];s.revisions??=[];s.pruned??={history:0,revisions:0,events:0}
- const show=()=>({...view(i,s),user})
- if(p.action==='load')return show()
- guard(user&&p.version===s.version,'Refresh before continuing.')
- let c=s.card,mode=policy(i)[0]
- const event=(type,details={})=>s.events.unshift({type,actor:user,at:new Date().toISOString(),cardId:c.id,state:c.state,...details})
- const save=async()=>{
-  s.version++
-  for(const [key,limit] of Object.entries({history:5,revisions:3,events:30}))while(s[key].length>limit){s[key].pop();s.pruned[key]++}
-  // Keep the single record comfortably below Forge's 128 KiB value limit.
-  while(new TextEncoder().encode(JSON.stringify(s)).length>96000){
-   const key=['revisions','history','events'].find(k=>s[k].length)
-   guard(key,'Handoff exceeds the storage limit.');s[key].pop();s.pruned[key]++
+  const mode = matches.some((x) => x.mode === 'Strict')
+    ? 'Strict'
+    : matches.length
+      ? 'Standard'
+      : issue.priority === config.quickPriority && labels.includes(config.quickLabel)
+        ? 'Quick'
+        : 'Standard'
+  if (!matches.length)
+    matches.push(
+      mode === 'Quick'
+        ? { id: 'routine-lowest', reason: `Routine work at ${config.quickPriority} priority.`, mode }
+        : { id: 'default-review', reason: 'Recipient review required by the default policy.', mode },
+    )
+  return {
+    mode,
+    version: config.version,
+    matches,
+    reason: matches.map((x) => x.reason).join(' '),
+    fingerprint: JSON.stringify([config.version, mode, matches]),
   }
-  await io.save(structuredClone(s))
- }
- const finish=async()=>{
-  c.state='Transferred';c.confirmed=new Date().toISOString();c.confirmation='Jira assignee observed'
-  c.confirmedEvidence=checks(i,c);c.driftAtConfirmation=claimDrift(i,c).some(x=>x.changed)
-  event('Transferred');s.history.unshift(structuredClone(c));await save()
- }
- if(p.action==='send'){
-  guard(user===i.owner,'Only the owner can send.')
-  guard(!['Failed','Sending'].includes(c?.state),'Reconcile first.')
-  guard(roles.includes(p.role)&&p.to&&p.to!==user,'Choose another recipient and a valid role.')
-  const recipient=await io.target(p.to)
-  guard(recipient,'Recipient is not assignable.')
-  const field=clean(p.field),expected=clean(p.expected),notes=clean(p.notes)
-  guard(field&&field.length<=80&&!field.includes(':')&&expected&&expected.length<=160&&notes&&notes.length<=1500,'Check the field names, values and notes.')
-  const previous=c
-  c={id:crypto.randomUUID(),from:user,sender:i.name,to:p.to,recipient,role:p.role,field,expected,notes,mode,policy:classifyRisk(i),state:'Pending',review:'Pending',created:new Date().toISOString()}
-  c.handoff={changes:notes,edgeCases:clean(p.edgeCases).slice(0,400),decisions:clean(p.decisions).slice(0,400),blockers:clean(p.blockers).slice(0,400)}
-  c.snapshot=capture(i,c)
-  c.revision=s.version+1
-  const additional=String(p.additional??'').split(/\r?\n/).filter(x=>x.trim())
-  guard(additional.length<=7,'At most eight claims per handoff.')
-  c.additional=additional.map(line=>{
-   const colon=line.indexOf(':')
-   const field=clean(line.slice(0,colon)),expected=clean(line.slice(colon+1))
-   guard(colon>0&&field.length<=80&&expected&&expected.length<=160,'Use Field: expected value for each claim.')
-   const item={field,expected}
-   return {...item,snapshot:capture(i,item)}
+}
+
+
+const roles = ['Developer', 'Reviewer', 'QA', 'Security', 'Release']
+function guard(ok, msg) {
+  if (!ok) throw Error(msg)
+}
+const clean = (x) =>
+  String(x ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+function policy(i) {
+  const risk = classifyRisk(i)
+  return [risk.mode, risk.reason]
+}
+function check(i, c) {
+  if (c.field === 'Issue status') {
+    const value = clean(i.status)
+    return {
+      value,
+      status: !value ? 'Unknown' : value === c.expected ? 'Supported' : 'Conflicting',
+      source: 'Jira status',
+    }
+  }
+  if (c.field === 'Issue priority') {
+    const value = clean(i.priority)
+    return {
+      value,
+      status: !value ? 'Missing' : value === c.expected ? 'Supported' : 'Conflicting',
+      source: 'Jira priority',
+    }
+  }
+  const linkMatch = /^Linked ([A-Z][A-Z0-9_]*-\d+) status$/.exec(c.field)
+  if (linkMatch) {
+    const links = (i.links || []).filter((x) => x.key === linkMatch[1])
+    const value = links.length === 1 ? clean(links[0].status) : ''
+    return {
+      value,
+      status:
+        links.length > 1
+          ? 'Unknown'
+          : !value
+            ? 'Unknown'
+            : value === c.expected
+              ? 'Supported'
+              : 'Conflicting',
+      source: 'Linked issue ' + linkMatch[1],
+    }
+  }
+  const rows = i.lines.filter((l) => l.includes(':') && clean(l.split(':')[0]) === c.field)
+  const value = rows.length === 1 ? clean(rows[0].slice(rows[0].indexOf(':') + 1)) : ''
+  if (value.includes('\uFFFC')) return { value: '', status: 'Unknown', source: 'Jira description' }
+  return {
+    value,
+    status:
+      rows.length > 1 ? 'Unknown' : !value ? 'Missing' : value !== c.expected ? 'Conflicting' : 'Supported',
+    source: 'Jira description',
+  }
+}
+// A preview uses the same comparison as submission, without saving a revision.
+function previewClaims(issue, draft) {
+  const rows = [{ field: clean(draft.field), expected: clean(draft.expected) }]
+  for (const line of String(draft.additional || '')
+    .split(/\r?\n/)
+    .filter((x) => x.trim())) {
+    const colon = line.indexOf(':')
+    rows.push({ field: colon < 0 ? '' : clean(line.slice(0, colon)), expected: clean(line.slice(colon + 1)) })
+  }
+  guard(rows.length <= 8, 'At most eight claims per handoff.')
+  guard(
+    rows.every(
+      (x) =>
+        x.field && x.field.length <= 80 && !x.field.includes(':') && x.expected && x.expected.length <= 160,
+    ),
+    'Use Field: expected value for each claim.',
+  )
+  guard(new Set(rows.map((x) => x.field)).size === rows.length, 'Each claim field must be unique.')
+  return rows.map((x) => ({ ...x, ...check(issue, x) }))
+}
+function claims(c) {
+  return [c, ...(c.additional || [])]
+}
+function checks(i, c) {
+  return claims(c).map((x) => {
+    const result = check(i, x)
+    const reason = {
+      Supported: 'The observed value matches the claim.',
+      Conflicting: 'The values differ. Correct the claim or update the requirement before review.',
+      Missing: 'Add the missing field to the description or remove this claim.',
+      Unknown: 'Check access and resolve duplicate or unavailable evidence.',
+    }[result.status]
+    return {
+      ...result,
+      field: x.field,
+      expected: x.expected,
+      reason,
+      locator: [i.key, result.source, x.field].join(' / '),
+    }
   })
-  guard(new Set(claims(c).map(x=>x.field)).size===claims(c).length,'Each claim field must be unique.')
-  guard(snapshots(c).every(x=>x.value.length<=500),'Choose shorter evidence lines.')
-  guard(c.snapshot.value.length<=500,'Choose a shorter evidence line.')
-  if(previous&&previous.state!=='Transferred'){
-   s.revisions.unshift({...structuredClone(previous),supersededBy:c.id})
-   s.events.unshift({type:'Superseded',actor:user,at:c.created,cardId:previous.id,state:previous.state,replacementId:c.id})
+}
+function capture(i, x) {
+  const result = check(i, x)
+  return {
+    ...result,
+    sourceId: i.id || i.key,
+    locator: x.field,
+    observedAt: new Date().toISOString(),
+    fingerprint: JSON.stringify([result.source, x.field, result.status, result.value]),
   }
-  s.card=c;event('Prepared')
-  if(mode!=='Quick'){await save();return show()}
-  c.review='Not required'
- }else{
-  guard(c,'No handoff.')
-  if(p.action==='reconcile'){
-   guard([c.from,c.to,i.owner].includes(user)&&['Sending','Failed'].includes(c.state),'Cannot reconcile.')
-   if(i.owner===c.to){await finish()}
-   else{c.state='Returned';c.reason='Assignment unconfirmed. Resubmit.';event('Reconciled without transfer',{observedOwner:i.owner});await save()}
-   return show()
+}
+function snapshots(c) {
+  return [c.snapshot, ...(c.additional || []).map((x) => x.snapshot)]
+}
+function claimDrift(i, c) {
+  return checks(i, c).map((current, n) => {
+    const before = snapshots(c)[n]
+    const changed = current.value !== before.value || current.status !== before.status
+    const reason = !changed
+      ? 'Unchanged'
+      : current.status === 'Missing'
+        ? 'Evidence removed or empty'
+        : current.status === 'Unknown'
+          ? 'Evidence ambiguous or unavailable'
+          : before.status === 'Missing' || before.status === 'Unknown'
+            ? 'Evidence became available'
+            : 'Evidence value changed'
+    return { field: current.field, expected: current.expected, before, current, changed, reason }
+  })
+}
+function view(i, s) {
+  const c = s.card,
+    e = c ? check(i, c) : null,
+    mode = policy(i),
+    risk = classifyRisk(i),
+    drift = c ? claimDrift(i, c) : []
+  const policyChanged = !!c && (c.policy ? c.policy.fingerprint !== risk.fingerprint : c.mode !== mode[0])
+  const tips = {
+    Developer: 'Reproduce the failure and check dependencies before applying a fix',
+    Reviewer: 'Inspect changed behavior, design choices and remaining risks',
+    QA: 'Test acceptance criteria, boundary cases and unresolved failures',
+    Security: 'Validate trust boundaries, assumptions and open findings',
+    Release: 'Confirm validation, blockers and rollback readiness',
   }
-  guard(c.state==='Pending'&&user===c.to&&i.owner===c.from,'Only the designated recipient can review.')
-  if(p.action==='return'){
-   c.reason=clean(p.reason).slice(0,400);guard(c.reason,'Enter a reason.')
-   c.review=c.state='Returned';event('Returned',{reason:c.reason});await save();return show()
+  return {
+    ...s,
+    i,
+    mode,
+    e,
+    risk,
+    drift,
+    policyChanged,
+    checks: c ? checks(i, c) : [],
+    brief: c
+      ? tips[c.role] +
+        ' · ' +
+        claims(c)
+          .map((x) => x.field + ' = ' + x.expected)
+          .join(' | ') +
+        '\n' +
+        c.notes +
+        ['edgeCases', 'decisions', 'blockers']
+          .filter((k) => c.handoff?.[k])
+          .map(
+            (k) =>
+              '\n' +
+              { edgeCases: 'Edge cases', decisions: 'Decisions', blockers: 'Blockers' }[k] +
+              ': ' +
+              c.handoff[k],
+          )
+          .join('')
+      : '',
+    stale: !!c && (drift.some((x) => x.changed) || policyChanged),
+    external: !!c && i.owner !== (c.state === 'Transferred' ? c.to : c.from),
   }
-  guard(p.action==='accept'&&!show().stale,'Evidence or policy changed. Resubmit.')
-  guard(mode!=='Strict'||snapshots(c).every(x=>x.status==='Supported'),'Strict policy requires matching evidence for every claim.')
-  const unresolved=snapshots(c).some(x=>x.status!=='Supported')
-  guard(!unresolved||p.acknowledgeWarnings===true,'Acknowledge unresolved evidence before accepting.')
-  c.review='Acknowledged';c.reviewedBy=user;c.reviewedAt=new Date().toISOString()
-  c.acknowledgedWarnings=unresolved;event('Acknowledged',{unresolvedEvidence:unresolved})
- }
- c.operationId=crypto.randomUUID()
- c.state='Sending';event('Assignment requested');await save()
- try{
-  i=await io.read();guard(i.owner===c.from&&!show().stale,'Issue changed.')
-  guard(await io.target(c.to),'Recipient no longer assignable.')
-  await io.assign(c.to)
-  i=await io.read();guard(i.owner===c.to,'Assignment unconfirmed.')
- }catch{
-  c.state='Failed';event('Assignment unconfirmed');await save();i=await io.read();return show()
- }
- await finish();return show()
+}
+async function execute(io, user, p) {
+  let i = await io.read(),
+    s = structuredClone((await io.load()) || { version: 0, history: [], card: null })
+  s.events ??= []
+  s.revisions ??= []
+  s.pruned ??= { history: 0, revisions: 0, events: 0 }
+  const show = () => ({ ...view(i, s), user })
+  if (p.action === 'load') return show()
+  guard(user && p.version === s.version, 'Refresh before continuing.')
+  let c = s.card,
+    mode = policy(i)[0]
+  const event = (type, details = {}) =>
+    s.events.unshift({
+      type,
+      actor: user,
+      at: new Date().toISOString(),
+      cardId: c.id,
+      state: c.state,
+      ...details,
+    })
+  const save = async () => {
+    s.version++
+    for (const [key, limit] of Object.entries({ history: 5, revisions: 3, events: 30 }))
+      while (s[key].length > limit) {
+        s[key].pop()
+        s.pruned[key]++
+      }
+    // Keep the single record comfortably below Forge's 128 KiB value limit.
+    while (new TextEncoder().encode(JSON.stringify(s)).length > 96000) {
+      const key = ['revisions', 'history', 'events'].find((k) => s[k].length)
+      guard(key, 'Handoff exceeds the storage limit.')
+      s[key].pop()
+      s.pruned[key]++
+    }
+    await io.save(structuredClone(s))
+  }
+  const finish = async () => {
+    delete c.failure
+    c.state = 'Transferred'
+    c.confirmed = new Date().toISOString()
+    c.confirmation =
+      p.action === 'reconcile' ? 'Recipient observed during reconciliation' : 'Jira assignee observed'
+    c.confirmedOwner = i.owner
+    c.policyChangedAtConfirmation = show().policyChanged
+    c.confirmedEvidence = checks(i, c)
+    c.driftAtConfirmation = claimDrift(i, c).some((x) => x.changed)
+    event('Transferred')
+    s.history.unshift(structuredClone(c))
+    await save()
+  }
+  if (p.action === 'send') {
+    guard(user === i.owner, 'Only the owner can send.')
+    guard(!['Failed', 'Sending'].includes(c?.state), 'Reconcile first.')
+    guard(roles.includes(p.role) && p.to && p.to !== user, 'Choose another recipient and a valid role.')
+    const recipient = await io.target(p.to)
+    guard(recipient, 'Recipient is not assignable.')
+    const [{ field, expected }, ...extra] = previewClaims(i, p)
+    const notes = clean(p.notes)
+    guard(notes && notes.length <= 1500, 'Describe the change in up to 1500 characters.')
+    const previous = c
+    c = {
+      id: crypto.randomUUID(),
+      from: user,
+      sender: i.name,
+      to: p.to,
+      recipient,
+      role: p.role,
+      field,
+      expected,
+      notes,
+      mode,
+      policy: classifyRisk(i),
+      state: 'Pending',
+      review: 'Pending',
+      created: new Date().toISOString(),
+    }
+    c.handoff = {
+      changes: notes,
+      edgeCases: clean(p.edgeCases).slice(0, 400),
+      decisions: clean(p.decisions).slice(0, 400),
+      blockers: clean(p.blockers).slice(0, 400),
+    }
+    c.snapshot = capture(i, c)
+    c.revision = s.version + 1
+    c.additional = extra.map(({ field, expected }) => ({
+      field,
+      expected,
+      snapshot: capture(i, { field, expected }),
+    }))
+    guard(
+      snapshots(c).every((x) => x.value.length <= 500),
+      'Choose shorter evidence lines.',
+    )
+
+    if (previous && previous.state !== 'Transferred') {
+      s.revisions.unshift({ ...structuredClone(previous), supersededBy: c.id })
+      s.events.unshift({
+        type: 'Superseded',
+        actor: user,
+        at: c.created,
+        cardId: previous.id,
+        state: previous.state,
+        replacementId: c.id,
+      })
+    }
+    s.card = c
+    event('Prepared')
+    if (mode !== 'Quick') {
+      await save()
+      return show()
+    }
+    c.review = 'Not required'
+  } else {
+    guard(c, 'No handoff.')
+    if (p.action === 'reconcile') {
+      guard(
+        [c.from, c.to, i.owner].includes(user) && ['Sending', 'Failed'].includes(c.state),
+        'Cannot reconcile.',
+      )
+      if (i.owner === c.to && c.assignmentAttempted === true) {
+        await finish()
+      } else {
+        c.state = 'Returned'
+        c.reason = 'Assignment unconfirmed. Resubmit.'
+        event('Reconciled without transfer', { observedOwner: i.owner })
+        await save()
+      }
+      return show()
+    }
+    guard(
+      c.state === 'Pending' && user === c.to && i.owner === c.from,
+      'Only the designated recipient can review.',
+    )
+    if (p.action === 'return') {
+      c.reason = clean(p.reason).slice(0, 400)
+      guard(c.reason, 'Enter a reason.')
+      c.review = c.state = 'Returned'
+      event('Returned', { reason: c.reason })
+      await save()
+      return show()
+    }
+    guard(p.action === 'accept' && !show().stale, 'Evidence or policy changed. Resubmit.')
+    guard(
+      mode !== 'Strict' || snapshots(c).every((x) => x.status === 'Supported'),
+      'Strict policy requires matching evidence for every claim.',
+    )
+    const unresolved = snapshots(c).some((x) => x.status !== 'Supported')
+    guard(!unresolved || p.acknowledgeWarnings === true, 'Acknowledge unresolved evidence before accepting.')
+    c.review = 'Acknowledged'
+    c.reviewedBy = user
+    c.reviewedAt = new Date().toISOString()
+    c.acknowledgedWarnings = unresolved
+    event('Acknowledged', { unresolvedEvidence: unresolved })
+  }
+  c.operationId = crypto.randomUUID()
+  c.state = 'Sending'
+  c.assignmentAttempted = false
+  event('Assignment requested')
+  await save()
+  try {
+    guard(await io.target(c.to), 'Recipient no longer assignable.')
+    // Target resolution may fetch additional Jira context. Read ownership last.
+    i = await io.read()
+    guard(i.owner === c.from && !show().stale, 'Issue changed.')
+    c.assignmentAttempted = true
+    await io.assign(c.to)
+    // Persist a successful write before readback so an interrupted read can be reconciled.
+    await save()
+    i = await io.read()
+    guard(i.owner === c.to, 'Assignment unconfirmed.')
+  } catch {
+    c.failure = c.assignmentAttempted
+      ? 'Jira did not confirm the assignment. Check the assignee before reconciling.'
+      : 'Assignment stopped before writing. Check ownership, permissions and current evidence.'
+    c.state = 'Failed'
+    event('Assignment unconfirmed', { reason: c.failure })
+    await save()
+    i = await io.read()
+    return show()
+  }
+  await finish()
+  return show()
 }
 
 
-function mount(call,demo=false,decorate=()=>{}){
- const el=id=>document.getElementById(id), root=el('panel')
- const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
- const tag=x=>'<span class="pill '+esc(x)+'">'+esc(x)+'</span>'
- let busy=false
- async function run(payload={action:'load'}){
-  if(busy)return
-  busy=true;root.inert=true;el('error').textContent=''
-  try{render(await call(payload))}
-  catch(err){el('error').textContent=err.message; if(!el('refresh')){root.innerHTML='<button id="refresh">Retry</button>';el('refresh').onclick=()=>run()}}
-  finally{busy=false;root.inert=false}
- }
- function render(v){
-  const {i,card:c,user,mode,e,version}=v
-  const own=user===i.owner, pending=c?.state==='Pending', failed=['Sending','Failed'].includes(c?.state)
-  const review=pending&&user===c.to&&!v.external
-  const warnings=v.checks.some(x=>x.status!=='Supported')
-  const fields=i.lines.filter(l=>l.includes(':'))
-  const example=fields[0]||'Requirement: '
-  const field=c?.field||example.split(':')[0].trim()
-  const expected=c?.expected??(demo&&i.key==='PAY-142'?'3':example.slice(example.indexOf(':')+1).trim())
-  root.innerHTML=`<header><strong><b>⇄</b> Integrix</strong><button id="refresh">↻ Refresh</button></header>
-  <div class="meta">${esc(i.key)} · ${esc(i.priority)} priority ${esc(i.status||"")}</div>
+function mount(call, demo = false, decorate = () => {}) {
+  const el = (id) => document.getElementById(id),
+    root = el('panel')
+  const esc = (v) =>
+    String(v ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+  const tag = (x) => '<span class="pill ' + esc(x) + '">' + esc(x) + '</span>'
+  let busy = false
+  async function run(payload = { action: 'load' }) {
+    if (busy) return
+    busy = true
+    root.inert = true
+    el('error').textContent = ''
+    try {
+      render(await call(payload))
+    } catch (err) {
+      el('error').textContent = err.message
+      if (!el('refresh')) {
+        root.innerHTML = '<button id="refresh">Retry</button>'
+        el('refresh').onclick = () => run()
+      }
+    } finally {
+      busy = false
+      root.inert = false
+    }
+  }
+  function render(v) {
+    const { i, card: c, user, mode, e, version } = v
+    const own = user === i.owner,
+      pending = c?.state === 'Pending',
+      failed = ['Sending', 'Failed'].includes(c?.state)
+    const review = pending && user === c.to && !v.external
+    const warnings = v.checks.some((x) => x.status !== 'Supported')
+    const fields = i.lines.filter((l) => l.includes(':'))
+    const example = fields[0] || 'Requirement: '
+    const field = c?.field || example.split(':')[0].trim()
+    const expected =
+      c?.expected ?? (demo && i.key === 'PAY-142' ? '3' : example.slice(example.indexOf(':') + 1).trim())
+    root.innerHTML = `<header><strong><b>⇄</b> Integrix</strong><button id="refresh">↻ Refresh</button></header>
+  <div class="meta">${esc(i.key)} · ${esc(i.priority)} priority ${esc(i.status || '')}</div>
   <h1>${esc(i.title)}</h1>
   <div class="row">${tag(mode[0])} ${esc(mode[1])}</div>
-  <details><summary>Why this review policy?</summary><ul>${v.risk.matches.map(x=>'<li>'+esc(x.reason)+' <small>('+esc(x.id)+')</small></li>').join('')}</ul><small>Policy version ${esc(v.risk.version)} · ${mode[0]==='Strict'?'Every claim must be supported.':mode[0]==='Quick'?'Recipient review is not required. Evidence is still checked.':'Recipient review and explicit acknowledgement of unresolved evidence are required.'}</small></details>
-  <section class="relay"><div><small>Current owner</small><h3>${esc(i.name)}</h3></div><span>→</span><div><small>${pending?'Incoming · '+esc(c.role):'Handoff'}</small><h3>${pending?esc(c.recipient):esc(c?.state||'Ready to prepare')}</h3></div></section>
-  ${v.history.length?'<div class="row trail">'+v.history.slice().reverse().map(h=>'<span class="pill Supported">'+esc(h.sender)+' → '+esc(h.recipient)+' ('+esc(h.role)+')</span>').join('')+'</div>':''}
-  ${c?`<section><div class="row"><h2>${esc(c.role)} brief</h2>${tag(c.state)}</div>
-  <p>${esc(v.brief)}</p>${v.checks.map((x,n)=>{const snap=n===0?c.snapshot:c.additional[n-1].snapshot;return '<div class="evidence"><div class="row">'+tag(x.status)+' <strong>'+esc(x.field)+'</strong>'+((snap.value!==x.value||snap.status!==x.status)?tag('Stale'):'')+'</div>Expected '+esc(x.expected)+' · Current '+esc(x.value||'Unavailable')+'<br><small>Source · '+esc(x.locator)+' · At handoff '+esc(snap.value||'Unavailable')+'</small><div class="why">'+esc(x.reason)+'</div></div>'}).join('')}
-  <p>Recipient review · ${esc(c.review)}</p>
-  ${v.drift.some(x=>x.changed)?'<div class="evidence"><strong>Claim changes since preparation</strong>'+v.drift.filter(x=>x.changed).map(x=>'<p>'+esc(x.field)+': '+esc(x.reason)+'<br>'+esc(x.before.value||'Unavailable')+' ('+esc(x.before.status)+') → '+esc(x.current.value||'Unavailable')+' ('+esc(x.current.status)+')</p>').join('')+'</div>':''}
-  ${v.policyChanged?'<aside>The policy rules or their matched reasons changed. Prepare a new revision.</aside>':''}
-  ${c.reason?'<aside>'+esc(c.reason)+'</aside>':''}
-  ${v.stale?'<aside>Evidence or policy changed. The owner must prepare a new revision.</aside>':''}
-  ${v.external?'<aside>Jira ownership differs from the last card. Confirm the current owner.</aside>':''}
-  ${failed?'<aside>Assignment needs confirmation. Check Jira before resubmitting.</aside><button id="reconcile">Reconcile with Jira</button>':''}
-  ${review?`${warnings&&mode[0]==='Standard'?'<label class="ack"><input type="checkbox" id="ack-warnings">I understand that some evidence is unresolved. My acknowledgement does not verify those claims.</label>':''}<div class="row"><button id="accept" class="primary" ${v.stale||mode[0]==='Strict'&&warnings||mode[0]==='Standard'&&warnings?'disabled':''}>Accept & take ownership</button><input id="reason" aria-label="Return reason" placeholder="Reason for returning"><button id="back">Return to sender</button></div>`:''}
-  </section>`:''}
-  <details ${!c?'open':''}><summary>Issue description</summary><p>${esc(i.lines.join('\n')||'No text found')}</p></details>
-  ${i.comments?.length?'<details><summary>Recent visible discussion ('+i.comments.length+')</summary>'+i.comments.map(x=>'<p><strong>'+esc(x.author)+' · #'+esc(x.id)+'</strong><br>'+esc(x.text)+'</p>').join('')+'</details>':''}
-  ${i.links?.length?'<details><summary>Linked work ('+i.links.length+')</summary>'+i.links.map(x=>'<p>'+esc(x.key)+' · '+esc(x.title)+' · '+esc(x.status)+'</p>').join('')+'</details>':''}
-  ${own&&!failed?`<section><h2>${pending?'Revise handoff':'Prepare handoff'}</h2>
-  <form id="form"><div class="grid"><label>Next role<select name="role" id="role">${roles.map(x=>'<option>'+x+'</option>').join('')}</select></label>
+  <details><summary>Why this review policy?</summary><ul>${v.risk.matches.map((x) => '<li>' + esc(x.reason) + ' <small>(' + esc(x.id) + ')</small></li>').join('')}</ul><small>Policy version ${esc(v.risk.version)} · ${mode[0] === 'Strict' ? 'Every claim must be supported.' : mode[0] === 'Quick' ? 'Recipient review is not required. Evidence is still checked.' : 'Recipient review and explicit acknowledgement of unresolved evidence are required.'}</small></details>
+  <section class="relay"><div><small>Current owner</small><h3>${esc(i.name)}</h3></div><span>→</span><div><small>${pending ? 'Incoming · ' + esc(c.role) : 'Handoff'}</small><h3>${pending ? esc(c.recipient) : esc(c?.state || 'Ready to prepare')}</h3></div></section>
+  ${
+    v.history.length
+      ? '<div class="row trail">' +
+        v.history
+          .slice()
+          .reverse()
+          .map(
+            (h) =>
+              '<span class="pill Supported">' +
+              esc(h.sender) +
+              ' → ' +
+              esc(h.recipient) +
+              ' (' +
+              esc(h.role) +
+              ')</span>',
+          )
+          .join('') +
+        '</div>'
+      : ''
+  }
+  ${
+    c
+      ? `<section><div class="row"><h2>${esc(c.role)} brief</h2>${tag(c.state)}</div>
+  <p>${esc(v.brief)}</p>${v.checks
+    .map((x, n) => {
+      const snap = n === 0 ? c.snapshot : c.additional[n - 1].snapshot
+      return (
+        '<div class="evidence"><div class="row">' +
+        tag(x.status) +
+        ' <strong>' +
+        esc(x.field) +
+        '</strong>' +
+        (snap.value !== x.value || snap.status !== x.status ? tag('Stale') : '') +
+        '</div>Expected ' +
+        esc(x.expected) +
+        ' · Current ' +
+        esc(x.value || 'Unavailable') +
+        '<br><small>Source · ' +
+        esc(x.locator) +
+        ' · At handoff ' +
+        esc(snap.value || 'Unavailable') +
+        '</small><div class="why">' +
+        esc(x.reason) +
+        '</div></div>'
+      )
+    })
+    .join('')}
+  <p>Recipient review · ${esc(c.review)} ${c.revision ? ' · Revision ' + esc(c.revision) : ''}</p>
+  ${
+    v.drift.some((x) => x.changed)
+      ? '<div class="evidence"><strong>Claim changes since preparation</strong>' +
+        v.drift
+          .filter((x) => x.changed)
+          .map(
+            (x) =>
+              '<p>' +
+              esc(x.field) +
+              ': ' +
+              esc(x.reason) +
+              '<br>' +
+              esc(x.before.value || 'Unavailable') +
+              ' (' +
+              esc(x.before.status) +
+              ') → ' +
+              esc(x.current.value || 'Unavailable') +
+              ' (' +
+              esc(x.current.status) +
+              ')</p>',
+          )
+          .join('') +
+        '</div>'
+      : ''
+  }
+  ${v.policyChanged ? '<aside>The policy rules or their matched reasons changed. Prepare a new revision.</aside>' : ''}
+  ${c.reason ? '<aside>' + esc(c.reason) + '</aside>' : ''}
+  ${v.stale ? '<aside>Evidence or policy changed. The owner must prepare a new revision.</aside>' : ''}
+  ${v.external ? '<aside>Jira ownership differs from the last card. Confirm the current owner.</aside>' : ''}
+  ${failed ? '<aside>' + esc(c.failure || 'Assignment needs confirmation. Check Jira before resubmitting.') + '</aside><button id="reconcile">Reconcile with Jira</button>' : ''}
+  ${review ? `${warnings && mode[0] === 'Standard' ? '<label class="ack"><input type="checkbox" id="ack-warnings">I understand that some evidence is unresolved. My acknowledgement does not verify those claims.</label>' : ''}<div class="row"><button id="accept" class="primary" ${v.stale || (mode[0] === 'Strict' && warnings) || (mode[0] === 'Standard' && warnings) ? 'disabled' : ''}>Accept & take ownership</button><input id="reason" aria-label="Return reason" placeholder="Reason for returning"><button id="back">Return to sender</button></div>` : ''}
+  </section>`
+      : ''
+  }
+  <details ${!c ? 'open' : ''}><summary>Issue description</summary><p>${esc(i.lines.join('\n') || 'No text found')}</p></details>
+  ${i.comments?.length ? '<details><summary>Recent visible discussion (' + i.comments.length + ')</summary>' + i.comments.map((x) => '<p><strong>' + esc(x.author) + ' · #' + esc(x.id) + '</strong><br>' + esc(x.text) + '</p>').join('') + '</details>' : ''}
+  ${i.links?.length ? '<details><summary>Linked work (' + i.links.length + ')</summary>' + i.links.map((x) => '<p>' + esc(x.key) + ' · ' + esc(x.title) + ' · ' + esc(x.status) + '</p>').join('') + '</details>' : ''}
+  ${
+    own && !failed
+      ? `<section><h2>${pending ? 'Revise handoff' : 'Prepare handoff'}</h2>
+  <form id="form"><div class="grid"><label>Next role<select name="role" id="role">${roles.map((x) => '<option>' + x + '</option>').join('')}</select></label>
   <label>Recipient<select id="to" name="to" required><option value="">Select recipient</option></select></label></div>
-  ${demo?'':'<div class="row"><input id="query" placeholder="Search assignable users" aria-label="Recipient name"><button type="button" id="find">Search</button></div>'}
+  ${demo ? '' : '<div class="row"><input id="query" placeholder="Search assignable users" aria-label="Recipient name"><button type="button" id="find">Search</button></div>'}
   <div class="grid"><label>Evidence field<input name="field" maxlength="80" required value="${esc(field)}"></label>
   <label>Expected value<input required name="expected" maxlength="160" value="${esc(expected)}"></label></div>
   <small>Use a description field, Issue status, Issue priority or Linked KEY-123 status.</small>
-  <label>Additional claims (optional)<textarea name="additional" rows="2" placeholder="Timeout: 30 seconds">${esc((c?.additional||[]).map(x=>x.field+': '+x.expected).join('\n'))}</textarea></label>
-  <label>What changed<textarea name="notes" maxlength="1500" required rows="3">${esc(c?.notes||(demo?i.title:''))}</textarea></label>
-  <div class="grid"><label>Edge cases to test<textarea name="edgeCases" maxlength="400" rows="2">${esc(c?.handoff?.edgeCases||(demo&&i.key==='PAY-142'?'Check the final retry and idempotency.':''))}</textarea></label><label>Decisions locked<textarea name="decisions" maxlength="400" rows="2">${esc(c?.handoff?.decisions||'')}</textarea></label></div>
-  <label>Open blockers<textarea name="blockers" maxlength="400" rows="2">${esc(c?.handoff?.blockers||'')}</textarea></label>
-  <button class="primary">${mode[0]==='Quick'?'Transfer immediately':'Send for review'} →</button></form></section>`:!c?'<aside>The current Jira assignee can prepare a handoff.</aside>':''}
-  ${demo&&pending?'<aside>Switch “Act as” to '+esc(c.recipient)+' to review this handoff.</aside>':''}
+  <label>Additional claims (optional)<textarea name="additional" rows="2" placeholder="Timeout: 30 seconds">${esc((c?.additional || []).map((x) => x.field + ': ' + x.expected).join('\n'))}</textarea></label>
+  <label>What changed<textarea name="notes" maxlength="1500" required rows="3">${esc(c?.notes || (demo ? i.title : ''))}</textarea></label>
+  <div class="grid"><label>Edge cases to test<textarea name="edgeCases" maxlength="400" rows="2">${esc(c?.handoff?.edgeCases || (demo && i.key === 'PAY-142' ? 'Check the final retry and idempotency.' : ''))}</textarea></label><label>Decisions locked<textarea name="decisions" maxlength="400" rows="2">${esc(c?.handoff?.decisions || '')}</textarea></label></div>
+  <label>Open blockers<textarea name="blockers" maxlength="400" rows="2">${esc(c?.handoff?.blockers || '')}</textarea></label>
+  <div class="preview"><strong>Evidence preview</strong><div id="preview" aria-live="polite"></div><small>Based on the last issue read. Submission checks Jira again.</small></div>
+  <button class="primary">${mode[0] === 'Quick' ? 'Transfer immediately' : 'Send for review'} →</button></form></section>`
+      : !c
+        ? '<aside>The current Jira assignee can prepare a handoff.</aside>'
+        : ''
+  }
+  ${demo && pending ? '<aside>Switch “Act as” to ' + esc(c.recipient) + ' to review this handoff.</aside>' : ''}
   <h2>Transfer history · ${v.history.length}</h2>
-  ${v.history.map(h=>`<details><summary>${esc(h.sender)} → ${esc(h.recipient)} · ${esc(h.role)}</summary><p>${esc(new Date(h.confirmed).toLocaleString())} · ${esc(h.mode)} · ${esc(h.review)}</p>${[h,...(h.additional||[])].map(x=>'<div class="evidence">'+tag(x.snapshot.status)+' '+esc(x.field)+' = '+esc(x.expected)+' | Observed '+esc(x.snapshot.value||'Unavailable')+'</div>').join('')}${h.driftAtConfirmation?'<aside>Evidence changed during assignment. Review the current claims.</aside>':''}<p>${esc(h.notes)}${['edgeCases','decisions','blockers'].filter(k=>h.handoff?.[k]).map(k=>'\n'+esc(k)+': '+esc(h.handoff[k])).join('')}</p></details>`).join('')||'<small>Confirmed transfers will appear here.</small>'}
-  <details><summary>Recent activity · ${v.events.length}</summary>${v.events.map(x=>'<p><strong>'+esc(x.type)+'</strong> · '+esc(x.actor)+'<br><small>'+esc(x.at)+' · '+esc(x.state)+'</small>'+ (x.reason?'<br>'+esc(x.reason):'')+'</p>').join('')||'<p>No activity recorded yet.</p>'}</details>
-  ${v.revisions.length?'<details><summary>Previous preparations · '+v.revisions.length+'</summary>'+v.revisions.map(x=>'<p><strong>'+esc(x.sender)+' → '+esc(x.recipient)+'</strong> · '+esc(x.state)+'<br>'+esc(x.notes)+'<br>'+esc([x,...(x.additional||[])].map(q=>q.field+' = '+q.expected).join(' | '))+(x.reason?'<br>Return reason: '+esc(x.reason):'')+'</p>').join('')+'</details>':''}
-  ${Object.values(v.pruned).some(Boolean)?'<small>Older records removed by retention limits: '+esc(JSON.stringify(v.pruned))+'. This is a recent activity log, not a permanent audit archive.</small>':''}`
-  decorate(v,root,run)
-  el('refresh').onclick=()=>run()
-  for(const action of ['accept','reconcile'])if(el(action))el(action).onclick=()=>run({action,version,acknowledgeWarnings:el('ack-warnings')?.checked===true})
-  if(el('ack-warnings'))el('ack-warnings').onchange=()=>{el('accept').disabled=v.stale||!el('ack-warnings').checked}
-  if(el('back'))el('back').onclick=()=>{const reason=el('reason').value;run({action:'return',reason,version})}
-  if(!el('form'))return
-  el('role').value=(c&&c.state!=='Transferred')?c.role:'QA'
-  const select=el('to')
-  async function find(){
-   try{
-    const list=await call({action:'search',query:el('query')?.value||''})
-    select.length=1;list.forEach(([id,name])=>select.add(new Option(name,id)))
-    if(list.length&&demo){select.selectedIndex=1;if(list.some(([id])=>id===c?.to))select.value=c.to}
-    else if(!list.length)el('error').textContent='No assignable users found.'
-   }catch(err){el('error').textContent=err.message}
+  ${
+    v.history
+      .map(
+        (h) =>
+          `<details><summary>${esc(h.sender)} → ${esc(h.recipient)} · ${esc(h.role)}</summary><p>${esc(new Date(h.confirmed).toLocaleString())} · ${esc(h.mode)} · ${esc(h.review)}</p><small>${esc(h.confirmation)} · Revision ${esc(h.revision || '—')} · ${esc(h.operationId || h.id)}</small>${h.policyChangedAtConfirmation ? '<aside>Review policy changed during assignment.</aside>' : ''}${[h, ...(h.additional || [])].map((x) => '<div class="evidence">' + tag(x.snapshot.status) + ' ' + esc(x.field) + ' = ' + esc(x.expected) + ' | Observed ' + esc(x.snapshot.value || 'Unavailable') + '</div>').join('')}${h.driftAtConfirmation ? '<aside>Evidence changed during assignment. Review the current claims.</aside>' : ''}<p>${esc(h.notes)}${[
+            'edgeCases',
+            'decisions',
+            'blockers',
+          ]
+            .filter((k) => h.handoff?.[k])
+            .map((k) => '\n' + esc(k) + ': ' + esc(h.handoff[k]))
+            .join('')}</p></details>`,
+      )
+      .join('') || '<small>Confirmed transfers will appear here.</small>'
   }
-  if(demo)find();else el('find').onclick=find
-  el('form').onsubmit=event=>{event.preventDefault();run({action:'send',version,...Object.fromEntries(new FormData(event.target))})}
- }
- run()
- return ()=>run()
+  <details><summary>Recent activity · ${v.events.length}</summary>${v.events.map((x) => '<p><strong>' + esc(x.type) + '</strong> · ' + esc(x.actor) + '<br><small>' + esc(x.at) + ' · ' + esc(x.state) + '</small>' + (x.reason ? '<br>' + esc(x.reason) : '') + '</p>').join('') || '<p>No activity recorded yet.</p>'}</details>
+  ${v.revisions.length ? '<details><summary>Previous preparations · ' + v.revisions.length + '</summary>' + v.revisions.map((x) => '<p><strong>' + esc(x.sender) + ' → ' + esc(x.recipient) + '</strong> · ' + esc(x.state) + '<br>' + esc(x.notes) + '<br>' + esc([x, ...(x.additional || [])].map((q) => q.field + ' = ' + q.expected).join(' | ')) + (x.reason ? '<br>Return reason: ' + esc(x.reason) : '') + '</p>').join('') + '</details>' : ''}
+  ${Object.values(v.pruned).some(Boolean) ? '<small>Older records removed by retention limits: ' + esc(JSON.stringify(v.pruned)) + '. This is a recent activity log, not a permanent audit archive.</small>' : ''}`
+    decorate(v, root, run)
+    el('refresh').onclick = () => run()
+    for (const action of ['accept', 'reconcile'])
+      if (el(action))
+        el(action).onclick = () =>
+          run({ action, version, acknowledgeWarnings: el('ack-warnings')?.checked === true })
+    if (el('ack-warnings'))
+      el('ack-warnings').onchange = () => {
+        el('accept').disabled = v.stale || !el('ack-warnings').checked
+      }
+    if (el('back'))
+      el('back').onclick = () => {
+        const reason = el('reason').value
+        run({ action: 'return', reason, version })
+      }
+    if (!el('form')) return
+    el('role').value = c && c.state !== 'Transferred' ? c.role : 'QA'
+    const form = el('form')
+    function preview() {
+      try {
+        const rows = previewClaims(i, Object.fromEntries(new FormData(form)))
+        el('preview').innerHTML = rows
+          .map(
+            (x) =>
+              '<div class="row">' +
+              tag(x.status) +
+              ' <strong>' +
+              esc(x.field) +
+              '</strong> <span>Expected ' +
+              esc(x.expected) +
+              ' · Observed ' +
+              esc(x.value || 'Unavailable') +
+              '</span></div>',
+          )
+          .join('')
+      } catch (err) {
+        el('preview').textContent = err.message
+      }
+    }
+    form.addEventListener('input', preview)
+    preview()
+    const select = el('to')
+    async function find() {
+      try {
+        const list = await call({ action: 'search', query: el('query')?.value || '' })
+        select.length = 1
+        list.forEach(([id, name]) => select.add(new Option(name, id)))
+        if (list.length && demo) {
+          select.selectedIndex = 1
+          if (list.some(([id]) => id === c?.to)) select.value = c.to
+        } else if (!list.length) el('error').textContent = 'No assignable users found.'
+      } catch (err) {
+        el('error').textContent = err.message
+      }
+    }
+    if (demo) find()
+    else el('find').onclick = find
+    el('form').onsubmit = (event) => {
+      event.preventDefault()
+      run({ action: 'send', version, ...Object.fromEntries(new FormData(event.target)) })
+    }
+  }
+  run()
+  return () => run()
 }
 
 
 
-const people={asha:'Asha Rao',maya:'Maya Shah',ravi:'Ravi Jain'}
-const seed=[
- {key:'PAY-142',title:'Retry failed payments',priority:'Highest',labels:[],lines:['Retry limit: 5','Timeout: 30 seconds'],owner:'asha',comments:[{id:'c1',author:'Asha Rao',text:'Implemented the original three-retry requirement. Idempotency key retained across attempts.'},{id:'c2',author:'Ravi Jain',text:'Review complete. Consider the last retry and network timeout.'},{id:'c3',author:'Maya Shah',text:'Product changed the limit to five. Need tests for duplicates and final attempt.'}],links:[{key:'PAY-137',title:'Payment idempotency',status:'Done'}]},
- {key:'WEB-28',title:'Restore checkout session',priority:'Medium',labels:[],lines:['Session duration: 15 minutes'],owner:'asha'},
- {key:'DOC-7',title:'Publish release notes',priority:'Lowest',labels:['routine'],lines:['Version: 2.1'],owner:'asha'}]
-const key='integrix-judges-v3'
-const get=id=>document.getElementById(id)
-let data,idx=0,actor='ravi',saved=true
-try{data=JSON.parse(localStorage.getItem(key))}catch{}
-data??=structuredClone(seed)
-function persist(){
- try{localStorage.setItem(key,JSON.stringify(data))}catch{saved=false}
-}
-function adapter(d){
- return {
-  read:async()=>{const {state,...i}=d;return {...i,name:people[i.owner]}},
-  load:()=>d.state,save:s=>{d.state=s},target:id=>people[id],assign:id=>{d.owner=id}
- }
-}
-async function startPayment(){
- const d=data[0]=structuredClone(seed[0]),io=adapter(d)
- d.status='In review'
- const send=(user,version,to,role,expected,notes)=>execute(io,user,{action:'send',version,to,role,field:'Retry limit',expected,additional:'Timeout: 30 seconds',notes,edgeCases:'Simulate a timeout on the final attempt. Confirm only one charge is created.',decisions:'Reuse the idempotency key across attempts.'})
- let v=await send('asha',0,'ravi','Reviewer','5','Added retry handling for failed payments.')
- v=await execute(io,'ravi',{action:'accept',version:v.version})
- await send('ravi',v.version,'maya','QA','3','Reviewed payment retries and duplicate-charge protection. Check the implementation against the revised requirement.')
- persist()
-}
-async function demoCall(p){
- const d=data[idx]
- if(p.action==='search')return Object.entries(people).filter(([id])=>id!==actor)
- const v=await execute(adapter(d),actor,p)
- if(p.action!=='load')persist()
- return v
-}
-function switchTo(id){actor=id;get('actor').value=id;reload()}
-function decorate(v,root,run){
- const c=v.card,d=data[idx],pending=c?.state==='Pending',done=c?.state==='Transferred'
- const own=actor===d.owner,warning=v.checks.find(x=>x.status!=='Supported')
- const form=get('form')
- const section=form?.closest('section')
- if(section&&(pending||done)){
-  const fold=document.createElement('details')
-  fold.innerHTML='<summary>'+(pending?'Edit proposed handoff':'Prepare next handoff')+'</summary>'
-  section.before(fold);fold.append(section)
- }
- const relay=root.querySelector('.relay')
- const chain=v.history.slice().reverse()
- const steps=chain.length?[[chain[0].from,'Developer'],...chain.map(h=>[h.to,h.role])]:[[d.owner,'Developer']]
- if(pending)steps.push([c.to,c.role])
- relay.replaceChildren()
- steps.forEach(([id,role],n)=>{
-  const current=n===steps.length-1-Number(pending),future=pending&&n===steps.length-1
-  const part=document.createElement('div')
-  part.className=current?'active':future?'future':'past'
-  const name=people[id]
-  part.innerHTML='<i>'+name.split(' ').map(x=>x[0]).join('')+'</i><div><small></small><h3>'+name+'</h3></div>'
-  part.querySelector('small').textContent=role+' · '+(current?'Owner':future?'Proposed':'Done')
-  if(n)relay.append('→')
-  relay.append(part)
- })
- root.querySelector('.trail')?.remove()
- const guide=document.createElement('div')
- guide.className='guide'
- relay.after(guide)
- const help=(title,desc,label,fn)=>{
-  guide.innerHTML='<div><strong></strong><div></div></div>'
-  guide.querySelector('strong').textContent=title
-  guide.querySelector('div div').textContent=desc
-  if(label){
-   const button=document.createElement('button')
-   button.className='primary';button.textContent=label;button.onclick=fn;guide.append(button)
+const people = { asha: 'Asha Rao', maya: 'Maya Shah', ravi: 'Ravi Jain' }
+const seed = [
+  {
+    key: 'PAY-142',
+    title: 'Retry failed payments',
+    priority: 'Highest',
+    labels: [],
+    lines: ['Retry limit: 5', 'Timeout: 30 seconds'],
+    owner: 'asha',
+    comments: [
+      {
+        id: 'c1',
+        author: 'Asha Rao',
+        text: 'Implemented the original three-retry requirement. Idempotency key retained across attempts.',
+      },
+      {
+        id: 'c2',
+        author: 'Ravi Jain',
+        text: 'Review complete. Consider the last retry and network timeout.',
+      },
+      {
+        id: 'c3',
+        author: 'Maya Shah',
+        text: 'Product changed the limit to five. Need tests for duplicates and final attempt.',
+      },
+    ],
+    links: [{ key: 'PAY-137', title: 'Payment idempotency', status: 'Done' }],
+  },
+  {
+    key: 'WEB-28',
+    title: 'Restore checkout session',
+    priority: 'Medium',
+    labels: [],
+    lines: ['Session duration: 15 minutes'],
+    owner: 'asha',
+  },
+  {
+    key: 'DOC-7',
+    title: 'Publish release notes',
+    priority: 'Lowest',
+    labels: ['routine'],
+    lines: ['Version: 2.1'],
+    owner: 'asha',
+  },
+]
+const key = 'integrix-judges-v3'
+const get = (id) => document.getElementById(id)
+let data,
+  idx = 0,
+  actor = 'ravi',
+  saved = true
+try {
+  data = JSON.parse(localStorage.getItem(key))
+} catch {}
+data ??= structuredClone(seed)
+function persist() {
+  try {
+    localStorage.setItem(key, JSON.stringify(data))
+  } catch {
+    saved = false
   }
- }
- const edit=()=>{
-  section.parentElement.open=true
-  form.elements.expected.focus()
-  form.elements.expected.select()
-  section.scrollIntoView({block:'center'})
- }
- if(pending&&actor!==c.to){
-  help(warning?'Check the mismatch':'Ready for review',warning?warning.field+' needs attention. Review the evidence as '+c.recipient+'.':'The recipient can now review this revision.','Review as '+c.recipient.split(' ')[0]+' →',()=>switchTo(c.to))
- }else if(pending){
-  if(v.stale||warning&&v.mode[0]==='Strict'){
-   help('Acceptance blocked','Return this revision with a reason so the owner can correct it.','Return with reason ↓',()=>{
-    get('reason').value=v.stale?'Please re-check the changed evidence.':'Please correct '+warning.field+' against the current source.'
-    get('reason').focus()
-   })
-  }else help('Review the brief','Accept to take ownership or return with a reason.','Review decision ↓',()=>get('back').scrollIntoView({block:'center'}))
- }else if(c?.state==='Returned'){
-  if(own)help('Revision requested',warning?.value?'Compare the expected value with '+warning.value+' and resend.':'Check the return reason and resend.','Edit handoff ↓',edit)
-  else help('Returned to '+c.sender,c.reason,'Switch to '+c.sender.split(' ')[0]+' →',()=>switchTo(c.from))
- }else if(done&&v.stale){
-  help('Evidence changed',v.drift.filter(x=>x.changed).length+' of '+v.checks.length+' claims changed. Ownership stays with '+dName()+'.','View receipt ↓',receipt)
- }else if(done){
-  help('Transfer confirmed',dName()+' owns this issue. Change the requirement to test drift.',idx===0?'Set retry limit to 7 →':'Edit requirement',()=>{if(idx===0){d.lines[0]='Retry limit: 7';persist();reload()}else get('edit').click()})
- }else if(own)help('Prepare a handoff','Review the proposed fields below and choose the next role.')
- else help('Waiting for the owner','Only the current owner can prepare this handoff.','Switch to owner',()=>switchTo(d.owner))
- function dName(){return people[d.owner]}
- function receipt(){
-  const r=root.querySelector('h2 + details')
-  if(r){r.open=true;r.scrollIntoView({block:'center'})}
- }
- const historyTitle=[...root.querySelectorAll('h2')].find(x=>x.textContent.startsWith('Transfer history'))
- if(chain.length){
-  const download=document.createElement('button')
-  download.textContent='Export receipts ↓'
-  download.onclick=()=>{
-   const a=document.createElement('a')
-   a.href=URL.createObjectURL(new Blob([JSON.stringify({sample:true,issue:d.key,receipts:v.history},null,2)],{type:'application/json'}))
-   a.download=d.key+'-receipts.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+function adapter(d) {
+  return {
+    read: async () => {
+      const { state, ...i } = d
+      return { ...i, name: people[i.owner] }
+    },
+    load: () => d.state,
+    save: (s) => {
+      d.state = s
+    },
+    target: (id) => people[id],
+    assign: (id) => {
+      d.owner = id
+    },
   }
-  historyTitle.append(download)
- }
- const card=relay.parentElement.querySelector('section:not(.relay)')
- if(c&&card){
-  const brief=card.querySelector('p')
-  brief.className='brief'
-  brief.insertAdjacentHTML('afterend','<h2>Evidence checks <small> · '+v.checks.filter(x=>x.status==='Supported').length+' of '+v.checks.length+' supported</small></h2>')
- }
- const left=document.createElement('div'),right=document.createElement('div')
- left.className='workspace';right.className='context'
- const head=root.querySelector('header')
- head.querySelector('strong').insertAdjacentHTML('beforeend','<small> / Engineering handoffs</small>')
- const policy=root.querySelector('details')
- const heading=root.querySelector('h1')
- heading.after(root.querySelector('.row'))
- for(const item of [...root.children]){
-  if([head,heading,relay,guide].includes(item)||item.matches('.meta,.row'))continue
-  if(item===policy||item.matches('details')&&/^(Issue description|Recent visible|Linked work)/.test(item.textContent))right.append(item)
-  else left.append(item)
- }
- right.insertAdjacentHTML('afterbegin','<h2>Issue context</h2>')
- right.querySelectorAll('details')[1].open=true
- if(d.comments)right.querySelectorAll('details')[2].open=true
- const columns=document.createElement('div');columns.className='columns';columns.append(left,right);root.append(columns)
- window.scrollTo(0,0)
+}
+async function startPayment() {
+  const d = (data[0] = structuredClone(seed[0])),
+    io = adapter(d)
+  d.status = 'In review'
+  const send = (user, version, to, role, expected, notes) =>
+    execute(io, user, {
+      action: 'send',
+      version,
+      to,
+      role,
+      field: 'Retry limit',
+      expected,
+      additional: 'Timeout: 30 seconds',
+      notes,
+      edgeCases: 'Simulate a timeout on the final attempt. Confirm only one charge is created.',
+      decisions: 'Reuse the idempotency key across attempts.',
+    })
+  let v = await send('asha', 0, 'ravi', 'Reviewer', '5', 'Added retry handling for failed payments.')
+  v = await execute(io, 'ravi', { action: 'accept', version: v.version })
+  await send(
+    'ravi',
+    v.version,
+    'maya',
+    'QA',
+    '3',
+    'Reviewed payment retries and duplicate-charge protection. Check the implementation against the revised requirement.',
+  )
+  persist()
+}
+async function demoCall(p) {
+  const d = data[idx]
+  if (p.action === 'search') return Object.entries(people).filter(([id]) => id !== actor)
+  const v = await execute(adapter(d), actor, p)
+  if (p.action !== 'load') persist()
+  return v
+}
+function switchTo(id) {
+  actor = id
+  get('actor').value = id
+  reload()
+}
+function decorate(v, root, run) {
+  const c = v.card,
+    d = data[idx],
+    pending = c?.state === 'Pending',
+    done = c?.state === 'Transferred'
+  const own = actor === d.owner,
+    warning = v.checks.find((x) => x.status !== 'Supported')
+  const form = get('form')
+  const section = form?.closest('section')
+  if (section && (pending || done)) {
+    const fold = document.createElement('details')
+    fold.innerHTML = '<summary>' + (pending ? 'Edit proposed handoff' : 'Prepare next handoff') + '</summary>'
+    section.before(fold)
+    fold.append(section)
+  }
+  const relay = root.querySelector('.relay')
+  const chain = v.history.slice().reverse()
+  const steps = chain.length
+    ? [[chain[0].from, 'Developer'], ...chain.map((h) => [h.to, h.role])]
+    : [[d.owner, 'Developer']]
+  if (pending) steps.push([c.to, c.role])
+  relay.replaceChildren()
+  steps.forEach(([id, role], n) => {
+    const current = n === steps.length - 1 - Number(pending),
+      future = pending && n === steps.length - 1
+    const part = document.createElement('div')
+    part.className = current ? 'active' : future ? 'future' : 'past'
+    const name = people[id]
+    part.innerHTML =
+      '<i>' +
+      name
+        .split(' ')
+        .map((x) => x[0])
+        .join('') +
+      '</i><div><small></small><h3>' +
+      name +
+      '</h3></div>'
+    part.querySelector('small').textContent =
+      role + ' · ' + (current ? 'Owner' : future ? 'Proposed' : 'Done')
+    if (n) relay.append('→')
+    relay.append(part)
+  })
+  root.querySelector('.trail')?.remove()
+  const guide = document.createElement('div')
+  guide.className = 'guide'
+  relay.after(guide)
+  const help = (title, desc, label, fn) => {
+    guide.innerHTML = '<div><strong></strong><div></div></div>'
+    guide.querySelector('strong').textContent = title
+    guide.querySelector('div div').textContent = desc
+    if (label) {
+      const button = document.createElement('button')
+      button.className = 'primary'
+      button.textContent = label
+      button.onclick = fn
+      guide.append(button)
+    }
+  }
+  const edit = () => {
+    section.parentElement.open = true
+    form.elements.expected.focus()
+    form.elements.expected.select()
+    section.scrollIntoView({ block: 'center' })
+  }
+  if (pending && actor !== c.to) {
+    help(
+      warning ? 'Check the mismatch' : 'Ready for review',
+      warning
+        ? warning.field + ' needs attention. Review the evidence as ' + c.recipient + '.'
+        : 'The recipient can now review this revision.',
+      'Review as ' + c.recipient.split(' ')[0] + ' →',
+      () => switchTo(c.to),
+    )
+  } else if (pending) {
+    if (v.stale || (warning && v.mode[0] === 'Strict')) {
+      help(
+        'Acceptance blocked',
+        'Return this revision with a reason so the owner can correct it.',
+        'Return with reason ↓',
+        () => {
+          get('reason').value = v.stale
+            ? 'Please re-check the changed evidence.'
+            : 'Please correct ' + warning.field + ' against the current source.'
+          get('reason').focus()
+        },
+      )
+    } else
+      help('Review the brief', 'Accept to take ownership or return with a reason.', 'Review decision ↓', () =>
+        get('back').scrollIntoView({ block: 'center' }),
+      )
+  } else if (c?.state === 'Returned') {
+    if (own)
+      help(
+        'Revision requested',
+        warning?.value
+          ? 'Compare the expected value with ' + warning.value + ' and resend.'
+          : 'Check the return reason and resend.',
+        'Edit handoff ↓',
+        edit,
+      )
+    else
+      help('Returned to ' + c.sender, c.reason, 'Switch to ' + c.sender.split(' ')[0] + ' →', () =>
+        switchTo(c.from),
+      )
+  } else if (done && v.stale) {
+    help(
+      'Evidence changed',
+      v.drift.filter((x) => x.changed).length +
+        ' of ' +
+        v.checks.length +
+        ' claims changed. Ownership stays with ' +
+        dName() +
+        '.',
+      'View receipt ↓',
+      receipt,
+    )
+  } else if (done) {
+    help(
+      'Transfer confirmed',
+      dName() + ' owns this issue. Change the requirement to test drift.',
+      idx === 0 ? 'Set retry limit to 7 →' : 'Edit requirement',
+      () => {
+        if (idx === 0) {
+          d.lines[0] = 'Retry limit: 7'
+          persist()
+          reload()
+        } else get('edit').click()
+      },
+    )
+  } else if (own) help('Prepare a handoff', 'Review the proposed fields below and choose the next role.')
+  else
+    help('Waiting for the owner', 'Only the current owner can prepare this handoff.', 'Switch to owner', () =>
+      switchTo(d.owner),
+    )
+  function dName() {
+    return people[d.owner]
+  }
+  function receipt() {
+    const r = root.querySelector('h2 + details')
+    if (r) {
+      r.open = true
+      r.scrollIntoView({ block: 'center' })
+    }
+  }
+  const historyTitle = [...root.querySelectorAll('h2')].find((x) =>
+    x.textContent.startsWith('Transfer history'),
+  )
+  if (chain.length) {
+    const download = document.createElement('button')
+    download.textContent = 'Export receipts ↓'
+    download.onclick = () => {
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify({ sample: true, issue: d.key, receipts: v.history }, null, 2)], {
+          type: 'application/json',
+        }),
+      )
+      a.download = d.key + '-receipts.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    }
+    historyTitle.append(download)
+  }
+  const card = relay.parentElement.querySelector('section:not(.relay)')
+  if (c && card) {
+    const brief = card.querySelector('p')
+    brief.className = 'brief'
+    brief.insertAdjacentHTML(
+      'afterend',
+      '<h2>Evidence checks <small> · ' +
+        v.checks.filter((x) => x.status === 'Supported').length +
+        ' of ' +
+        v.checks.length +
+        ' supported</small></h2>',
+    )
+  }
+  const left = document.createElement('div'),
+    right = document.createElement('div')
+  left.className = 'workspace'
+  right.className = 'context'
+  const head = root.querySelector('header')
+  head.querySelector('strong').insertAdjacentHTML('beforeend', '<small> / Engineering handoffs</small>')
+  const policy = root.querySelector('details')
+  const heading = root.querySelector('h1')
+  heading.after(root.querySelector('.row'))
+  for (const item of [...root.children]) {
+    if ([head, heading, relay, guide].includes(item) || item.matches('.meta,.row')) continue
+    if (
+      item === policy ||
+      (item.matches('details') && /^(Issue description|Recent visible|Linked work)/.test(item.textContent))
+    )
+      right.append(item)
+    else left.append(item)
+  }
+  right.insertAdjacentHTML('afterbegin', '<h2>Issue context</h2>')
+  right.querySelectorAll('details')[1].open = true
+  if (d.comments) right.querySelectorAll('details')[2].open = true
+  const columns = document.createElement('div')
+  columns.className = 'columns'
+  columns.append(left, right)
+  root.append(columns)
+  window.scrollTo(0, 0)
 }
 let reload
-async function init(){
- if(!data[0].state)await startPayment()
- actor=data[0].owner
- document.body.classList.add('demo')
- get('controls').innerHTML='<strong>Sample Jira workspace</strong><label>Issue<select id="issue"></select></label><label>Act as<select id="actor"></select></label><button id="edit">Edit requirement</button><button id="reset">↻ Reset issue</button>'
- for(const [id,name] of Object.entries(people))get('actor').add(new Option(name,id))
- seed.forEach((d,n)=>get('issue').add(new Option(d.key,n)))
- get('actor').value=actor
- get('actor').onchange=()=>switchTo(get('actor').value)
- get('issue').onchange=()=>{idx=Number(get('issue').value);switchTo(data[idx].owner)}
- get('edit').onclick=()=>{
-  const d=data[idx],v=prompt('Description line • Field: value',d.lines[0])
-  if(v!==null){d.lines[0]=v.slice(0,300);persist();reload()}
- }
- get('reset').onclick=async()=>{
-  if(!confirm('Reset this sample and its history?'))return
-  if(idx===0)await startPayment()
-  else data[idx]=structuredClone(seed[idx])
-  persist();switchTo(data[idx].owner)
- }
- reload=mount(demoCall,true,decorate)
- document.querySelector('main').insertAdjacentHTML('beforeend','<footer>Simulated identities and assignment · '+(saved?'Stored in this browser':'Temporary session')+' · No live Jira connection</footer>')
+async function init() {
+  if (!data[0].state) await startPayment()
+  actor = data[0].owner
+  document.body.classList.add('demo')
+  get('controls').innerHTML =
+    '<strong>Sample Jira workspace</strong><label>Issue<select id="issue"></select></label><label>Act as<select id="actor"></select></label><button id="edit">Edit requirement</button><button id="reset">↻ Reset issue</button>'
+  for (const [id, name] of Object.entries(people)) get('actor').add(new Option(name, id))
+  seed.forEach((d, n) => get('issue').add(new Option(d.key, n)))
+  get('actor').value = actor
+  get('actor').onchange = () => switchTo(get('actor').value)
+  get('issue').onchange = () => {
+    idx = Number(get('issue').value)
+    switchTo(data[idx].owner)
+  }
+  get('edit').onclick = () => {
+    const d = data[idx],
+      v = prompt('Description line • Field: value', d.lines[0])
+    if (v !== null) {
+      d.lines[0] = v.slice(0, 300)
+      persist()
+      reload()
+    }
+  }
+  get('reset').onclick = async () => {
+    if (!confirm('Reset this sample and its history?')) return
+    if (idx === 0) await startPayment()
+    else data[idx] = structuredClone(seed[idx])
+    persist()
+    switchTo(data[idx].owner)
+  }
+  reload = mount(demoCall, true, decorate)
+  document
+    .querySelector('main')
+    .insertAdjacentHTML(
+      'beforeend',
+      '<footer>Simulated identities and assignment · ' +
+        (saved ? 'Stored in this browser' : 'Temporary session') +
+        ' · No live Jira connection</footer>',
+    )
 }
-init().catch(e=>get('error').textContent=e.message)
-
+init().catch((e) => (get('error').textContent = e.message))
 </script></body></html>

@@ -18,7 +18,20 @@ The server binds only to loopback and keeps keys out of browser responses. Shut 
 
 ## Forge installation
 
-The README describes how to register, build, deploy, and install the actual Jira-native Forge app. Forge deployment requires npm access and your own authenticated Forge CLI. The Rovo agent uses its Forge action, without an external LLM API key.
+Install a supported Node version, then run the following in a clean checkout. Use your own developer space and a development site. Review the terms, billing responsibility and requested scopes in the CLI. Register once per app, then retain your app ID locally.
+
+```sh
+npm ci
+npm run verify
+npx forge login
+npx forge register
+npx forge lint
+npx forge deploy -e development
+npx forge install -e development
+```
+
+Select Jira during installation. Test two accounts with permission to view and assign the sample issue. Confirm the new assignee in Jira after acceptance. Edit one requirement from another window and verify that the panel reloads or offers to preserve a draft. Ask Rovo which claims changed and verify its answer against the issue and receipt.
+ Forge deployment requires npm access and your own authenticated Forge CLI. The Rovo agent uses its Forge action, without an external LLM API key.
 
 ## Offline demo
 

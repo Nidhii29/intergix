@@ -16,7 +16,7 @@ Build a native Jira Forge issue panel with explicit role-aware engineering hando
 
 ## Next work, in order
 
-1. Run npm ci, npm test and npm run build. See DEMO.md for the guided sample. Browser flow tested through selective drift. The UI builds and all 27 Node tests pass. Forge lint requires app registration.
+1. Run npm ci, npm test and npm run build. See DEMO.md for the guided sample. Browser flow tested through selective drift. The UI builds and the verification suite covers engine and DOM scenarios. Forge lint requires app registration.
 2. Configure a development Jira site and two separately authorized test accounts with Browse Projects and Assign Issues permissions. Use .env.example as template. npm run jira:check then npm run jira:run. Test actual reassignment and reload. See START-HERE.md.
 3. Register, build, lint, deploy and install Forge against the development site. Verify manifest schema, storage lock behavior and exact module availability. Never commit a token. Verify native integration and Rovo action identity using real users.
 4. Improve the role-specific brief using Rovo. Cite accessible comment IDs and source locators; do not blindly trust discussion or AI output.
@@ -25,7 +25,7 @@ Build a native Jira Forge issue panel with explicit role-aware engineering hando
 
 ## Evidence and limitations
 
-Offline and mock tests are not live Jira or Forge deployment. No real Jira credentials were supplied. SIE credentials remain outside the repo; authentication and live inference remain unverified. The earlier token appeared in a browser search, so rotate it before further use. No cross-project permission or policy administrator UI, scheduled rechecks, PR/CI/Confluence verification or external agent write access yet.
+Offline and mock tests are not live Jira or Forge deployment. No real Jira credentials were supplied. SIE credentials remain outside the repo; the synthetic SIE comparison succeeded. No Jira data was transmitted. The earlier token appeared in a browser search, so rotate it before further use. No cross-project permission or policy administrator UI, scheduled rechecks, PR/CI/Confluence verification or external agent write access yet.
 
 ## Security
 

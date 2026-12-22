@@ -1,6 +1,6 @@
 # Integrix judge walkthrough
 
-Open [the hosted demo](https://integrix-handoffs-0967.capablefennel64.chatgpt.site) or double-click Integrix.html. Use PAY-142 and Reset issue before each presentation. The demo runs the transfer engine with fictional Jira records and simulated identities. No external service is needed.
+Download [Integrix.html](https://github.com/Yuvraj0967/intergix-/raw/refs/heads/main/Integrix.html) and double-click the saved file. Use PAY-142 and Reset issue before each presentation. The demo runs the transfer engine with fictional Jira records and simulated identities. No external service is needed.
 
 **0:00–0:30** Asha completed development and Ravi owns review. Read the comments. The original plan allowed three retries, and the requirement now says five.
 
